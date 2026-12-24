@@ -14,17 +14,24 @@
 		5133833F30D8EC450027A42F /* NailyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5133833E30D8EC450027A42F /* NailyTests.swift */; };
 		5133834930D8EC450027A42F /* NailyUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5133834830D8EC450027A42F /* NailyUITests.swift */; };
 		5133834B30D8EC450027A42F /* NailyUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5133834A30D8EC450027A42F /* NailyUITestsLaunchTests.swift */; };
+		AA11000230D8EC400027A42F /* Colors.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11000130D8EC400027A42F /* Colors.swift */; };
+		AA11000430D8EC400027A42F /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11000330D8EC400027A42F /* Models.swift */; };
+		AA11000630D8EC400027A42F /* NaillyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11000530D8EC400027A42F /* NaillyStore.swift */; };
+		AA11000830D8EC400027A42F /* AppointmentsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11000730D8EC400027A42F /* AppointmentsView.swift */; };
+		AA11000A30D8EC400027A42F /* ClientsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11000930D8EC400027A42F /* ClientsView.swift */; };
+		AA11000C30D8EC400027A42F /* IncomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11000B30D8EC400027A42F /* IncomeView.swift */; };
+		AA11000E30D8EC400027A42F /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11000D30D8EC400027A42F /* SettingsView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		5133833B30D8EC450027A42F /* PBXContainerItemProxy */ = {
+		5133833B30D8EC400027A42F /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 5133832230D8EC400027A42F /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 5133832930D8EC400027A42F;
 			remoteInfo = Naily;
 		};
-		5133834530D8EC450027A42F /* PBXContainerItemProxy */ = {
+		5133834530D8EC400027A42F /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 5133832230D8EC400027A42F /* Project object */;
 			proxyType = 1;
@@ -39,11 +46,18 @@
 		5133832F30D8EC400027A42F /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		5133833130D8EC450027A42F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		5133833430D8EC450027A42F /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
-		5133833A30D8EC450027A42F /* NailyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NailyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5133833A30D8EC400027A42F /* NailyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NailyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5133833E30D8EC450027A42F /* NailyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NailyTests.swift; sourceTree = "<group>"; };
 		5133834430D8EC450027A42F /* NailyUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NailyUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5133834830D8EC450027A42F /* NailyUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NailyUITests.swift; sourceTree = "<group>"; };
 		5133834A30D8EC450027A42F /* NailyUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NailyUITestsLaunchTests.swift; sourceTree = "<group>"; };
+		AA11000130D8EC400027A42F /* Colors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Colors.swift; sourceTree = "<group>"; };
+		AA11000330D8EC400027A42F /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		AA11000530D8EC400027A42F /* NaillyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NaillyStore.swift; sourceTree = "<group>"; };
+		AA11000730D8EC400027A42F /* AppointmentsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppointmentsView.swift; sourceTree = "<group>"; };
+		AA11000930D8EC400027A42F /* ClientsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClientsView.swift; sourceTree = "<group>"; };
+		AA11000B30D8EC400027A42F /* IncomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IncomeView.swift; sourceTree = "<group>"; };
+		AA11000D30D8EC400027A42F /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -54,14 +68,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		5133833730D8EC450027A42F /* Frameworks */ = {
+		5133833730D8EC400027A42F /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		5133834130D8EC450027A42F /* Frameworks */ = {
+		5133834130D8EC400027A42F /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -85,7 +99,7 @@
 			isa = PBXGroup;
 			children = (
 				5133832A30D8EC400027A42F /* Naily.app */,
-				5133833A30D8EC450027A42F /* NailyTests.xctest */,
+				5133833A30D8EC400027A42F /* NailyTests.xctest */,
 				5133834430D8EC450027A42F /* NailyUITests.xctest */,
 			);
 			name = Products;
@@ -96,6 +110,13 @@
 			children = (
 				5133832D30D8EC400027A42F /* NailyApp.swift */,
 				5133832F30D8EC400027A42F /* ContentView.swift */,
+				AA11000130D8EC400027A42F /* Colors.swift */,
+				AA11000330D8EC400027A42F /* Models.swift */,
+				AA11000530D8EC400027A42F /* NaillyStore.swift */,
+				AA11000730D8EC400027A42F /* AppointmentsView.swift */,
+				AA11000930D8EC400027A42F /* ClientsView.swift */,
+				AA11000B30D8EC400027A42F /* IncomeView.swift */,
+				AA11000D30D8EC400027A42F /* SettingsView.swift */,
 				5133833130D8EC450027A42F /* Assets.xcassets */,
 				5133833330D8EC450027A42F /* Preview Content */,
 			);
@@ -132,7 +153,7 @@
 /* Begin PBXNativeTarget section */
 		5133832930D8EC400027A42F /* Naily */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 5133834E30D8EC450027A42F /* Build configuration list for PBXNativeTarget "Naily" */;
+			buildConfigurationList = 5133834E30D8EC400027A42F /* Build configuration list for PBXNativeTarget "Naily" */;
 			buildPhases = (
 				5133832630D8EC400027A42F /* Sources */,
 				5133832730D8EC400027A42F /* Frameworks */,
@@ -149,25 +170,25 @@
 		};
 		5133833930D8EC450027A42F /* NailyTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 5133835130D8EC450027A42F /* Build configuration list for PBXNativeTarget "NailyTests" */;
+			buildConfigurationList = 5133835130D8EC400027A42F /* Build configuration list for PBXNativeTarget "NailyTests" */;
 			buildPhases = (
 				5133833630D8EC450027A42F /* Sources */,
-				5133833730D8EC450027A42F /* Frameworks */,
+				5133833730D8EC400027A42F /* Frameworks */,
 				5133833830D8EC450027A42F /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				5133833C30D8EC450027A42F /* PBXTargetDependency */,
+				5133833C30D8EC400027A42F /* PBXTargetDependency */,
 			);
 			name = NailyTests;
 			productName = NailyTests;
-			productReference = 5133833A30D8EC450027A42F /* NailyTests.xctest */;
+			productReference = 5133833A30D8EC400027A42F /* NailyTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 		5133834330D8EC450027A42F /* NailyUITests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 5133835430D8EC450027A42F /* Build configuration list for PBXNativeTarget "NailyUITests" */;
+			buildConfigurationList = 5133835430D8EC400027A42F /* Build configuration list for PBXNativeTarget "NailyUITests" */;
 			buildPhases = (
 				5133834030D8EC450027A42F /* Sources */,
 				5133834130D8EC450027A42F /* Frameworks */,
@@ -176,7 +197,7 @@
 			buildRules = (
 			);
 			dependencies = (
-				5133834630D8EC450027A42F /* PBXTargetDependency */,
+				5133834630D8EC400027A42F /* PBXTargetDependency */,
 			);
 			name = NailyUITests;
 			productName = NailyUITests;
@@ -259,6 +280,13 @@
 			files = (
 				5133833030D8EC400027A42F /* ContentView.swift in Sources */,
 				5133832E30D8EC400027A42F /* NailyApp.swift in Sources */,
+				AA11000230D8EC400027A42F /* Colors.swift in Sources */,
+				AA11000430D8EC400027A42F /* Models.swift in Sources */,
+				AA11000630D8EC400027A42F /* NaillyStore.swift in Sources */,
+				AA11000830D8EC400027A42F /* AppointmentsView.swift in Sources */,
+				AA11000A30D8EC400027A42F /* ClientsView.swift in Sources */,
+				AA11000C30D8EC400027A42F /* IncomeView.swift in Sources */,
+				AA11000E30D8EC400027A42F /* SettingsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -285,17 +313,17 @@
 		5133833C30D8EC450027A42F /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 5133832930D8EC400027A42F /* Naily */;
-			targetProxy = 5133833B30D8EC450027A42F /* PBXContainerItemProxy */;
+			targetProxy = 5133833B30D8EC400027A42F /* PBXContainerItemProxy */;
 		};
 		5133834630D8EC450027A42F /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 5133832930D8EC400027A42F /* Naily */;
-			targetProxy = 5133834530D8EC450027A42F /* PBXContainerItemProxy */;
+			targetProxy = 5133834530D8EC400027A42F /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
-		5133834C30D8EC450027A42F /* Debug */ = {
+		5133834C30D8EC400027A42F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -355,7 +383,7 @@
 			};
 			name = Debug;
 		};
-		5133834D30D8EC450027A42F /* Release */ = {
+		5133834D30D8EC400027A42F /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -409,7 +437,7 @@
 			};
 			name = Release;
 		};
-		5133834F30D8EC450027A42F /* Debug */ = {
+		5133834F30D8EC400027A42F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
@@ -419,6 +447,7 @@
 				DEVELOPMENT_ASSET_PATHS = "\"Naily/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSContactsUsageDescription = "Дозвольте доступ до контактів, щоб швидко додавати клієнток та їхній Instagram.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -437,7 +466,7 @@
 			};
 			name = Debug;
 		};
-		5133835030D8EC450027A42F /* Release */ = {
+		5133835030D8EC400027A42F /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
@@ -447,6 +476,7 @@
 				DEVELOPMENT_ASSET_PATHS = "\"Naily/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSContactsUsageDescription = "Дозвольте доступ до контактів, щоб швидко додавати клієнток та їхній Instagram.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -543,17 +573,17 @@
 		5133832530D8EC400027A42F /* Build configuration list for PBXProject "Naily" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				5133834C30D8EC450027A42F /* Debug */,
-				5133834D30D8EC450027A42F /* Release */,
+				5133834C30D8EC400027A42F /* Debug */,
+				5133834D30D8EC400027A42F /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		5133834E30D8EC450027A42F /* Build configuration list for PBXNativeTarget "Naily" */ = {
+		5133834E30D8EC400027A42F /* Build configuration list for PBXNativeTarget "Naily" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				5133834F30D8EC450027A42F /* Debug */,
-				5133835030D8EC450027A42F /* Release */,
+				5133834F30D8EC400027A42F /* Debug */,
+				5133835030D8EC400027A42F /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

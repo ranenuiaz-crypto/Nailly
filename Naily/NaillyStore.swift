@@ -1,20 +1,25 @@
 import SwiftUI
+import UIKit
 import Contacts
-import ContactsUI
+import AudioToolbox
 
-class NaillyStore: ObservableObject {
+final class NaillyStore: ObservableObject {
+    static let defaultReminderTemplate = "Привіт, {ім'я} ✨ Нагадую про запис на {дата} о {час} ({послуга}, {ціна}). Адреса: {адреса}. Якщо плани зміняться — напиши, будь ласка 💕 До зустрічі!"
+
     @Published var clients: [Client] = [] { didSet { save(clients, key: "nailly_clients") } }
     @Published var appointments: [Appointment] = [] { didSet { save(appointments, key: "nailly_appointments") } }
     @Published var expenses: [Expense] = [] { didSet { save(expenses, key: "nailly_expenses") } }
     @Published var services: [Service] = [] { didSet { save(services, key: "nailly_services") } }
     @Published var shoppingList: [ShoppingItem] = [] { didSet { save(shoppingList, key: "nailly_shopping_list") } }
-    
+
     @Published var masterName: String = "Nailly Studio" { didSet { UserDefaults.standard.set(masterName, forKey: "master_name") } }
     @Published var masterAddress: String = "" { didSet { UserDefaults.standard.set(masterAddress, forKey: "master_address") } }
     @Published var masterInstagram: String = "" { didSet { UserDefaults.standard.set(masterInstagram, forKey: "master_instagram") } }
-    @Published var reminderTemplate: String = "Привіт, {ім'я}! Чекаємо вас {дата} о {час} на {послуга}." { didSet { UserDefaults.standard.set(reminderTemplate, forKey: "reminder_template") } }
+    @Published var reminderTemplate: String = NaillyStore.defaultReminderTemplate { didSet { UserDefaults.standard.set(reminderTemplate, forKey: "reminder_template") } }
     @Published var enableSound: Bool = true { didSet { UserDefaults.standard.set(enableSound, forKey: "enable_sound") } }
-    @Published var reminderMinutes: Int = 15 { didSet { UserDefaults.standard.set(reminderMinutes, forKey: "reminder_minutes") } }
+    @Published var reminderMinutes: Int = 30 { didSet { UserDefaults.standard.set(reminderMinutes, forKey: "reminder_minutes") } }
+
+    @Published var toastMessage: String? = nil
 
     init() {
         self.clients = load([Client].self, key: "nailly_clients") ?? []
@@ -22,16 +27,31 @@ class NaillyStore: ObservableObject {
         self.expenses = load([Expense].self, key: "nailly_expenses") ?? []
         self.services = load([Service].self, key: "nailly_services") ?? []
         self.shoppingList = load([ShoppingItem].self, key: "nailly_shopping_list") ?? []
-        
-        self.masterName = UserDefaults.standard.string(forKey: "master_name") ?? "Nailly Studio"
+
+        self.masterName = UserDefaults.standard.string(forKey: "master_name") ?? "Natali_kuzmich_nails"
         self.masterAddress = UserDefaults.standard.string(forKey: "master_address") ?? ""
-        self.masterInstagram = UserDefaults.standard.string(forKey: "master_instagram") ?? ""
-        self.reminderTemplate = UserDefaults.standard.string(forKey: "reminder_template") ?? "Привіт, {ім'я}! Чекаємо вас {дата} о {час} на {послуга}."
-        self.enableSound = UserDefaults.standard.bool(forKey: "enable_sound") 
-        self.reminderMinutes = UserDefaults.standard.integer(forKey: "reminder_minutes")
-        if self.reminderMinutes == 0 { self.reminderMinutes = 15 }
+        self.masterInstagram = UserDefaults.standard.string(forKey: "master_instagram") ?? "natali_kuzmich_nails"
+        self.reminderTemplate = UserDefaults.standard.string(forKey: "reminder_template") ?? NaillyStore.defaultReminderTemplate
+        if UserDefaults.standard.object(forKey: "enable_sound") != nil {
+            self.enableSound = UserDefaults.standard.bool(forKey: "enable_sound")
+        } else {
+            self.enableSound = true
+        }
+        let savedMinutes = UserDefaults.standard.integer(forKey: "reminder_minutes")
+        self.reminderMinutes = savedMinutes == 0 ? 30 : savedMinutes
+
+        // Clean any old query strings in saved Instagram handles
+        let cleanedClients = self.clients.map { c -> Client in
+            var copy = c
+            copy.instagram = cleanInstagram(c.instagram)
+            return copy
+        }
+        if cleanedClients != self.clients {
+            self.clients = cleanedClients
+        }
     }
 
+    // MARK: - Persistence
     private func save<T: Codable>(_ value: T, key: String) {
         if let data = try? JSONEncoder().encode(value) {
             UserDefaults.standard.set(data, forKey: key)
@@ -40,67 +60,434 @@ class NaillyStore: ObservableObject {
 
     private func load<T: Codable>(_ type: T.Type, key: String) -> T? {
         guard let data = UserDefaults.standard.data(forKey: key),
-              let decoded = try? JSONDecoder().decode(type, from: data) else { return nil }
+              let decoded = try? JSONDecoder().decode(type, from: data) else {
+            return nil
+        }
         return decoded
-    // Actions
+    }
+
+    func showToast(_ message: String) {
+        DispatchQueue.main.async {
+            withAnimation { self.toastMessage = message }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+                if self.toastMessage == message {
+                    withAnimation { self.toastMessage = nil }
+                }
+            }
+        }
+    }
+
+    // MARK: - Profile & Settings
     func saveProfile(name: String, address: String, instagram: String) {
-        self.masterName = name
-        self.masterAddress = address
+        self.masterName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.masterAddress = address.trimmingCharacters(in: .whitespacesAndNewlines)
         self.masterInstagram = cleanInstagram(instagram)
+        showToast("Профіль збережено")
     }
-    
+
     func resetReminderTemplate() {
-        self.reminderTemplate = "Привіт, {ім'я}! Чекаємо вас {дата} о {час} на {послуга}."
+        self.reminderTemplate = NaillyStore.defaultReminderTemplate
+        showToast("Повернуто стандартний шаблон")
     }
-    
-    func addService(name: String, price: Double) {
-        let newService = Service(name: name, price: price)
-        self.services.append(newService)
-    }
-    
+
     func testSound() {
-        // Simple haptic feedback as a "sound" test for now
         let generator = UIImpactFeedbackGenerator(style: .medium)
         generator.impactOccurred()
-    }
-    
-    func resetToDemoData() {
-        self.clients = [
-            Client(name: "Олена Коваль", phone: "+380501234567", instagram: "olena_k", note: "Корекція"),
-            Client(name: "Марія Петренко", phone: "+380671234567", instagram: "mari_p", note: "Нарощування")
-        ]
-        self.services = [
-            Service(name: "Манікюр + Гель-лак", price: 650),
-            Service(name: "Педикюр", price: 800)
-        ]
-        self.appointments = [
-            Appointment(clientId: clients[0].id, date: Date(), service: "Манікюр + Гель-лак", price: 650, isPaid: true)
-        ]
-        self.shoppingList = [
-            ShoppingItem(title: "Пилки 180", isChecked: false),
-            ShoppingItem(title: "База", isChecked: true)
-        ]
+        if enableSound {
+            AudioServicesPlaySystemSound(1007)
+        }
+        showToast("Тест нагадування спрацював")
     }
 
+    // MARK: - Services
+    func addService(name: String, price: Double, durationMinutes: Int = 90) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        services.append(Service(name: trimmed, price: price, durationMinutes: durationMinutes))
+        showToast("Послугу додано")
     }
 
+    func updateService(_ service: Service) {
+        if let idx = services.firstIndex(where: { $0.id == service.id }) {
+            services[idx] = service
+            showToast("Послугу оновлено")
+        }
+    }
+
+    func deleteService(_ service: Service) {
+        services.removeAll { $0.id == service.id }
+    }
+
+    // MARK: - Clients
+    func addOrUpdateClient(_ client: Client) {
+        var copy = client
+        copy.name = copy.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        copy.phone = copy.phone.trimmingCharacters(in: .whitespacesAndNewlines)
+        copy.instagram = cleanInstagram(copy.instagram)
+        guard !copy.name.isEmpty else { return }
+
+        if let idx = clients.firstIndex(where: { $0.id == copy.id }) {
+            clients[idx] = copy
+            showToast("Клієнтку оновлено")
+        } else {
+            clients.append(copy)
+            showToast("Клієнтку додано")
+        }
+    }
+
+    func client(for id: UUID) -> Client? {
+        clients.first(where: { $0.id == id })
+    }
+
+    func visitCount(for clientId: UUID) -> Int {
+        appointments.filter { $0.clientId == clientId && $0.status != .cancelled }.count
+    }
+
+    func totalSpent(for clientId: UUID) -> Double {
+        appointments
+            .filter { $0.clientId == clientId && ($0.status == .completed || $0.isPaid) }
+            .reduce(0) { $0 + $1.price }
+    }
+
+    var waitingClients: [Client] {
+        clients.filter { $0.isWaiting }.sorted { $0.name < $1.name }
+    }
+
+    var clientsNeedingCorrection: [Client] {
+        let cal = Calendar.current
+        let now = Date()
+        return clients.filter { client in
+            guard let lastCompleted = appointments
+                .filter({ $0.clientId == client.id && ($0.status == .completed || $0.isPaid) })
+                .map({ $0.date })
+                .max()
+            else { return false }
+
+            let days = cal.dateComponents([.day], from: lastCompleted, to: now).day ?? 0
+            let hasFuture = appointments.contains {
+                $0.clientId == client.id && $0.status == .scheduled && $0.date >= cal.startOfDay(for: now)
+            }
+            return days >= 21 && !hasFuture
+        }
+    }
+
+    var todayBirthdayClients: [Client] {
+        let cal = Calendar.current
+        let today = cal.dateComponents([.month, .day], from: Date())
+        return clients.filter { client in
+            guard let bday = client.birthday else { return false }
+            let bc = cal.dateComponents([.month, .day], from: bday)
+            return bc.month == today.month && bc.day == today.day
+        }
+    }
+
+    // MARK: - Contacts Import (iPhone + Instagram parsing)
+    func importContacts(_ contacts: [CNContact]) -> Int {
+        var added = 0
+        for contact in contacts {
+            let fullName = [contact.givenName, contact.familyName]
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }
+                .joined(separator: " ")
+            let phone = contact.phoneNumbers.first?.value.stringValue.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let insta = extractInstagram(from: contact)
+
+            guard !fullName.isEmpty || !phone.isEmpty || !insta.isEmpty else { continue }
+            let displayName = fullName.isEmpty ? (insta.isEmpty ? phone : "@\(insta)") : fullName
+
+            // Deduplicate by normalized phone or instagram
+            let normPhone = normalizePhone(phone)
+            let exists = clients.contains { existing in
+                if !normPhone.isEmpty && normalizePhone(existing.phone) == normPhone { return true }
+                if !insta.isEmpty && existing.instagram.lowercased() == insta.lowercased() { return true }
+                return false
+            }
+            if exists { continue }
+
+            var birthdayDate: Date? = nil
+            if let b = contact.birthday, let month = b.month, let day = b.day {
+                var comps = DateComponents()
+                comps.year = b.year ?? 2000
+                comps.month = month
+                comps.day = day
+                birthdayDate = Calendar.current.date(from: comps)
+            }
+
+            clients.append(Client(
+                name: displayName,
+                phone: phone,
+                instagram: insta,
+                note: contact.note.trimmingCharacters(in: .whitespacesAndNewlines),
+                birthday: birthdayDate
+            ))
+            added += 1
+        }
+        showToast(added > 0 ? "Імпортовано контактів: \(added)" : "Нових контактів немає (уже є в базі)")
+        return added
+    }
+
+    private func extractInstagram(from contact: CNContact) -> String {
+        // 1) Social Profiles
+        for social in contact.socialProfiles {
+            let service = social.value.service.lowercased()
+            if service.contains("instagram") {
+                let cleaned = cleanInstagram(social.value.username)
+                if !cleaned.isEmpty { return cleaned }
+            }
+        }
+        // 2) URL addresses
+        for url in contact.urlAddresses {
+            let str = url.value as String
+            if str.lowercased().contains("instagram.com") || str.lowercased().contains("instagr.am") {
+                let cleaned = cleanInstagram(str)
+                if !cleaned.isEmpty { return cleaned }
+            }
+        }
+        // 3) Notes
+        let note = contact.note
+        if !note.isEmpty {
+            if let range = note.range(of: #"(?:https?://)?(?:www\.)?(?:instagram\.com|instagr\.am)/[A-Za-z0-9._]+"#, options: .regularExpression) {
+                let cleaned = cleanInstagram(String(note[range]))
+                if !cleaned.isEmpty { return cleaned }
+            }
+            if let range = note.range(of: #"@[A-Za-z0-9._]{2,30}"#, options: .regularExpression) {
+                let cleaned = cleanInstagram(String(note[range]))
+                if !cleaned.isEmpty { return cleaned }
+            }
+        }
+        return ""
+    }
+
+    func normalizePhone(_ phone: String) -> String {
+        phone.filter { $0.isNumber }
+    }
+
+    // MARK: - Appointments
+    func addAppointment(_ appointment: Appointment) {
+        appointments.append(appointment)
+        appointments.sort { $0.date < $1.date }
+        showToast("Запис додано")
+    }
+
+    func completeAppointment(_ appointment: Appointment, paymentMethod: PaymentMethod) {
+        if let idx = appointments.firstIndex(where: { $0.id == appointment.id }) {
+            appointments[idx].status = .completed
+            appointments[idx].isPaid = true
+            appointments[idx].paymentMethod = paymentMethod
+            showToast("Оплачено (\(paymentMethod.title))")
+        }
+    }
+
+    func cancelAppointment(_ appointment: Appointment) {
+        if let idx = appointments.firstIndex(where: { $0.id == appointment.id }) {
+            appointments[idx].status = .cancelled
+            appointments[idx].isPaid = false
+            showToast("Запис скасовано")
+        }
+    }
+
+    func deleteAppointment(_ appointment: Appointment) {
+        appointments.removeAll { $0.id == appointment.id }
+    }
+
+    // MARK: - Expenses & Shopping List
+    func addExpense(title: String, amount: Double, date: Date = Date()) {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, amount > 0 else { return }
+        expenses.append(Expense(title: trimmed, amount: amount, date: date))
+        showToast("Витрату додано")
+    }
+
+    func deleteExpense(_ expense: Expense) {
+        expenses.removeAll { $0.id == expense.id }
+    }
+
+    func addShoppingItem(title: String) {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        shoppingList.append(ShoppingItem(title: trimmed, isChecked: false))
+    }
+
+    func toggleShoppingItem(_ item: ShoppingItem) {
+        if let idx = shoppingList.firstIndex(where: { $0.id == item.id }) {
+            shoppingList[idx].isChecked.toggle()
+        }
+    }
+
+    func deleteShoppingItem(_ item: ShoppingItem) {
+        shoppingList.removeAll { $0.id == item.id }
+    }
+
+    func clearCheckedShoppingItems() {
+        shoppingList.removeAll { $0.isChecked }
+    }
+
+    // MARK: - Instagram & Reminders
     func cleanInstagram(_ input: String) -> String {
-        var clean = input.replacingOccurrences(of: "https://www.instagram.com/", with: "")
-                         .replacingOccurrences(of: "https://instagram.com/", with: "")
-                         .replacingOccurrences(of: "http://instagram.com/", with: "")
-                         .replacingOccurrences(of: "@", with: "")
-        if let index = clean.firstIndex(of: "?") { clean = String(clean[..<index]) }
-        if clean.hasSuffix("/") { clean.removeLast() }
-        return clean
+        var clean = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        if clean.isEmpty { return "" }
+
+        let prefixes = [
+            "https://www.instagram.com/",
+            "http://www.instagram.com/",
+            "https://instagram.com/",
+            "http://instagram.com/",
+            "https://instagr.am/",
+            "http://instagr.am/",
+            "www.instagram.com/",
+            "instagram.com/",
+            "instagr.am/"
+        ]
+        for prefix in prefixes {
+            if clean.lowercased().hasPrefix(prefix) {
+                clean = String(clean.dropFirst(prefix.count))
+                break
+            }
+        }
+        if let qIdx = clean.firstIndex(of: "?") {
+            clean = String(clean[..<qIdx])
+        }
+        if let hIdx = clean.firstIndex(of: "#") {
+            clean = String(clean[..<hIdx])
+        }
+        clean = clean.replacingOccurrences(of: "@", with: "")
+        if let sIdx = clean.firstIndex(of: "/") {
+            clean = String(clean[..<sIdx])
+        }
+        return clean.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     func openInstagram(username: String) {
-        let appURL = URL(string: "instagram://user?username=\(username)")!
-        let webURL = URL(string: "https://instagram.com/\(username)")!
-        if UIApplication.shared.canOpenURL(appURL) {
-            UIApplication.shared.open(appURL)
-        } else {
+        let cleaned = cleanInstagram(username)
+        guard !cleaned.isEmpty else {
+            showToast("Instagram не вказано")
+            return
+        }
+        let encoded = cleaned.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? cleaned
+        if let appURL = URL(string: "instagram://user?username=\(encoded)") {
+            UIApplication.shared.open(appURL, options: [:]) { success in
+                if !success, let webURL = URL(string: "https://instagram.com/\(encoded)") {
+                    UIApplication.shared.open(webURL)
+                }
+            }
+        } else if let webURL = URL(string: "https://instagram.com/\(encoded)") {
             UIApplication.shared.open(webURL)
         }
+    }
+
+    func formattedReminder(for appointment: Appointment) -> String {
+        let clientName = client(for: appointment.clientId)?.name ?? "красуне"
+        let dateFormatter = DateFormatter()
+        dateFormatter.locale = Locale(identifier: "uk_UA")
+        dateFormatter.dateFormat = "d MMMM"
+        let timeFormatter = DateFormatter()
+        timeFormatter.locale = Locale(identifier: "uk_UA")
+        timeFormatter.dateFormat = "HH:mm"
+
+        return reminderTemplate
+            .replacingOccurrences(of: "{ім'я}", with: clientName)
+            .replacingOccurrences(of: "{дата}", with: dateFormatter.string(from: appointment.date))
+            .replacingOccurrences(of: "{час}", with: timeFormatter.string(from: appointment.date))
+            .replacingOccurrences(of: "{послуга}", with: appointment.service)
+            .replacingOccurrences(of: "{ціна}", with: appointment.price.uahString)
+            .replacingOccurrences(of: "{адреса}", with: masterAddress.isEmpty ? masterName : masterAddress)
+    }
+
+    func copyReminderAndOpenInstagram(for appointment: Appointment) {
+        let text = formattedReminder(for: appointment)
+        UIPasteboard.general.string = text
+        if let insta = client(for: appointment.clientId)?.instagram, !insta.isEmpty {
+            showToast("Текст скопійовано — відкриваю Insta")
+            openInstagram(username: insta)
+        } else {
+            showToast("Нагадування скопійовано в буфер")
+        }
+    }
+
+    func openViber(phone: String) {
+        let digits = normalizePhone(phone)
+        guard !digits.isEmpty else { return }
+        let formatted = digits.hasPrefix("380") ? "+\(digits)" : (digits.hasPrefix("0") ? "+38\(digits)" : "+\(digits)")
+        let encoded = formatted.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? formatted
+        if let url = URL(string: "viber://chat?number=\(encoded)") {
+            UIApplication.shared.open(url)
+        }
+    }
+
+    func callClient(phone: String) {
+        let digits = phone.filter { $0.isNumber || $0 == "+" }
+        guard !digits.isEmpty, let url = URL(string: "tel://\(digits)") else { return }
+        UIApplication.shared.open(url)
+    }
+
+    // MARK: - Backup JSON
+    func exportBackupJSON() -> Data? {
+        let backup = NaillyBackup(
+            clients: clients,
+            appointments: appointments,
+            expenses: expenses,
+            services: services,
+            shoppingList: shoppingList,
+            masterName: masterName,
+            masterAddress: masterAddress,
+            masterInstagram: masterInstagram,
+            reminderTemplate: reminderTemplate,
+            enableSound: enableSound,
+            reminderMinutes: reminderMinutes
+        )
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        return try? encoder.encode(backup)
+    }
+
+    func importBackupJSON(_ data: Data) -> Result<Int, Error> {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        do {
+            let backup = try decoder.decode(NaillyBackup.self, from: data)
+            clients = backup.clients
+            appointments = backup.appointments
+            expenses = backup.expenses
+            services = backup.services
+            shoppingList = backup.shoppingList
+            masterName = backup.masterName
+            masterAddress = backup.masterAddress
+            masterInstagram = cleanInstagram(backup.masterInstagram)
+            reminderTemplate = backup.reminderTemplate
+            enableSound = backup.enableSound
+            reminderMinutes = backup.reminderMinutes
+            showToast("Відновлено клієнтів: \(backup.clients.count)")
+            return .success(backup.clients.count)
+        } catch {
+            return .failure(error)
+        }
+    }
+
+    // MARK: - Demo Data
+    func resetToDemoData() {
+        let c1 = Client(name: "Олена Коваль", phone: "+380501234567", instagram: "olena_k", note: "Любить нюд і квадрат", birthday: Date())
+        let c2 = Client(name: "Марія Петренко", phone: "+380671234567", instagram: "mari_p", note: "Нарощування")
+        let c3 = Client(name: "Анастасія", phone: "", instagram: "nast.siia.12", note: "Укріплення гелем", isWaiting: true)
+        self.clients = [c1, c2, c3]
+        self.services = [
+            Service(name: "Укріплення гелем", price: 800, durationMinutes: 90),
+            Service(name: "Нарощування нігтів", price: 1000, durationMinutes: 120),
+            Service(name: "Педикюр + покриття", price: 800, durationMinutes: 90),
+            Service(name: "Манікюр + педикюр", price: 1600, durationMinutes: 150)
+        ]
+        self.appointments = [
+            Appointment(clientId: c1.id, date: Date(), service: "Укріплення гелем", durationMinutes: 90, price: 800, isPaid: true, status: .completed, paymentMethod: .card),
+            Appointment(clientId: c2.id, date: Calendar.current.date(byAdding: .hour, value: 2, to: Date()) ?? Date(), service: "Нарощування нігтів", durationMinutes: 120, price: 1000, isPaid: false, status: .scheduled, paymentMethod: .cash)
+        ]
+        self.expenses = [
+            Expense(title: "База та пилки", amount: 450, date: Date())
+        ]
+        self.shoppingList = [
+            ShoppingItem(title: "Молочна база 15 мл", isChecked: false),
+            ShoppingItem(title: "Одноразові пилки 180/240", isChecked: false),
+            ShoppingItem(title: "Крафт-пакети для стерилізації", isChecked: true)
+        ]
+        showToast("Демо-дані завантажено")
     }
 }

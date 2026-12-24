@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @ObservedObject var store: NaillyStore
+    @ObservedObject private var themeManager = ThemeManager.shared
 
     @State private var masterName: String = ""
     @State private var masterAddress: String = ""
@@ -19,6 +20,65 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
+                // Theme selector
+                VStack(alignment: .leading, spacing: 10) {
+                    Label("Тема оформлення", systemImage: "paintpalette")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundColor(.appTextPrimary)
+
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 10) {
+                            ForEach(AppTheme.allCases) { theme in
+                                let active = themeManager.current == theme
+                                Button {
+                                    withAnimation(.easeInOut(duration: 0.25)) {
+                                        themeManager.current = theme
+                                    }
+                                    store.showToast("Тема: \(theme.title)")
+                                } label: {
+                                    VStack(spacing: 6) {
+                                        ZStack {
+                                            Circle()
+                                                .fill(
+                                                    LinearGradient(
+                                                        colors: [theme.accent, theme.gold],
+                                                        startPoint: .topLeading,
+                                                        endPoint: .bottomTrailing
+                                                    )
+                                                )
+                                                .frame(width: 38, height: 38)
+                                            if active {
+                                                Image(systemName: "checkmark")
+                                                    .font(.system(size: 14, weight: .bold))
+                                                    .foregroundColor(.white)
+                                            }
+                                        }
+                                        Text(theme.title)
+                                            .font(.caption2.weight(active ? .bold : .regular))
+                                            .foregroundColor(active ? .appTextPrimary : .appTextSecondary)
+                                            .lineLimit(1)
+                                    }
+                                    .frame(width: 82)
+                                    .padding(.vertical, 8)
+                                    .padding(.horizontal, 4)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 14)
+                                            .fill(active ? theme.accentSoft : theme.background)
+                                    )
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 14)
+                                            .stroke(active ? theme.accent : theme.cardBorder, lineWidth: active ? 1.5 : 1)
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                }
+                .padding(14)
+                .appCard()
+                .padding(.horizontal, 16)
+
                 // Profile
                 VStack(alignment: .leading, spacing: 10) {
                     Label("Профіль майстра", systemImage: "storefront")
@@ -145,6 +205,27 @@ struct SettingsView: View {
                             .labelsHidden()
                             .tint(.appAccentPink)
                     }
+
+                    HStack {
+                        Text("Мелодія iOS")
+                            .font(.caption)
+                            .foregroundColor(.appTextSecondary)
+                        Spacer()
+                        Picker("Мелодія", selection: $store.selectedSoundId) {
+                            ForEach(NaillyStore.iosSounds, id: \.id) { s in
+                                Text(s.name).tag(s.id)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .tint(.appAccentPink)
+                        .onChange(of: store.selectedSoundId) { newId in
+                            store.previewSound(newId)
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.white))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.cardBorder, lineWidth: 1))
 
                     HStack(spacing: 10) {
                         Picker("Нагадувати за", selection: $store.reminderMinutes) {
@@ -291,6 +372,7 @@ struct SettingsView: View {
 struct ServiceEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var store: NaillyStore
+    @ObservedObject private var themeManager = ThemeManager.shared
     let existing: Service?
 
     @State private var name = ""

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @StateObject private var store = NaillyStore()
+    @ObservedObject private var themeManager = ThemeManager.shared
     @State private var selectedTab: Int = 0
     @State private var showNewAppointmentSheet = false
 
@@ -45,9 +46,10 @@ struct ContentView: View {
                         .tabItem { Label("Ще", systemImage: "gearshape") }
                         .tag(3)
                 }
-                .accentColor(.appAccentPink)
+                .accentColor(themeManager.current.accent)
             }
-            .background(Color.appBackground.ignoresSafeArea())
+            .background(themeManager.current.background.ignoresSafeArea())
+            .id(themeManager.current.rawValue)
 
             if let toast = store.toastMessage {
                 Text(toast)
@@ -80,7 +82,7 @@ struct NaillyHeaderView: View {
                 Circle()
                     .fill(
                         LinearGradient(
-                            colors: [Color.appAccentPink, Color(red: 235/255, green: 120/255, blue: 162/255)],
+                            colors: [Color.appAccentPink, Color.appAccentPink.opacity(0.75)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )

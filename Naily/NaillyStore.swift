@@ -18,6 +18,16 @@ final class NaillyStore: ObservableObject {
     @Published var reminderTemplate: String = NaillyStore.defaultReminderTemplate { didSet { UserDefaults.standard.set(reminderTemplate, forKey: "reminder_template") } }
     @Published var enableSound: Bool = true { didSet { UserDefaults.standard.set(enableSound, forKey: "enable_sound") } }
     @Published var reminderMinutes: Int = 30 { didSet { UserDefaults.standard.set(reminderMinutes, forKey: "reminder_minutes") } }
+    @Published var selectedSoundId: Int = 1007 { didSet { UserDefaults.standard.set(selectedSoundId, forKey: "selected_sound_id") } }
+
+    static let iosSounds: [(id: Int, name: String)] = [
+        (1007, "Три-тон (Ніжний)"),
+        (1013, "Дзвіночок (Glass)"),
+        (1008, "Передзвін (Chime)"),
+        (1103, "М'який акорд (Tink)"),
+        (1016, "Легке повідомлення"),
+        (1005, "Класичний сигнал")
+    ]
 
     @Published var toastMessage: String? = nil
 
@@ -39,6 +49,8 @@ final class NaillyStore: ObservableObject {
         }
         let savedMinutes = UserDefaults.standard.integer(forKey: "reminder_minutes")
         self.reminderMinutes = savedMinutes == 0 ? 30 : savedMinutes
+        let savedSound = UserDefaults.standard.integer(forKey: "selected_sound_id")
+        self.selectedSoundId = savedSound == 0 ? 1007 : savedSound
 
         // Clean any old query strings in saved Instagram handles
         let cleanedClients = self.clients.map { c -> Client in
@@ -90,11 +102,17 @@ final class NaillyStore: ObservableObject {
         showToast("Повернуто стандартний шаблон")
     }
 
+    func previewSound(_ soundId: Int) {
+        let generator = UIImpactFeedbackGenerator(style: .light)
+        generator.impactOccurred()
+        AudioServicesPlaySystemSound(SystemSoundID(soundId))
+    }
+
     func testSound() {
         let generator = UIImpactFeedbackGenerator(style: .medium)
         generator.impactOccurred()
         if enableSound {
-            AudioServicesPlaySystemSound(1007)
+            AudioServicesPlaySystemSound(SystemSoundID(selectedSoundId))
         }
         showToast("Тест нагадування спрацював")
     }

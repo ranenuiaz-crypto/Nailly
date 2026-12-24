@@ -1,0 +1,1 @@
+pbpaste > Naily/ContentView.swift && head -n 3 Naily/ContentView.swift

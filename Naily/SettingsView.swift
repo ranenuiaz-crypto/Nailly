@@ -1,9 +1,11 @@
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @ObservedObject var store: NaillyStore
     @ObservedObject private var themeManager = ThemeManager.shared
+    @ObservedObject private var notificationManager = NotificationManager.shared
 
     @State private var masterName: String = ""
     @State private var masterAddress: String = ""
@@ -244,7 +246,7 @@ struct SettingsView: View {
                         Button {
                             store.testSound()
                         } label: {
-                            Label("Перевірити звук", systemImage: "speaker.wave.2")
+                            Label("Тест сповіщення", systemImage: "bell.badge")
                                 .font(.caption.weight(.semibold))
                                 .foregroundColor(.appAccentGold)
                                 .padding(.horizontal, 14)
@@ -252,6 +254,30 @@ struct SettingsView: View {
                                 .background(Capsule().fill(Color.white))
                                 .overlay(Capsule().stroke(Color.appAccentGold.opacity(0.6), lineWidth: 1))
                         }
+                    }
+
+                    if notificationManager.authorizationStatus == .denied {
+                        HStack(spacing: 8) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundColor(.orange)
+                            Text("Сповіщення вимкнені в iOS.")
+                                .font(.caption)
+                                .foregroundColor(.appTextSecondary)
+                            Spacer()
+                            Button("Налаштування") {
+                                if let url = URL(string: UIApplication.openSettingsURLString) {
+                                    UIApplication.shared.open(url)
+                                }
+                            }
+                            .font(.caption.weight(.semibold))
+                            .foregroundColor(.appAccentPink)
+                        }
+                        .padding(10)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Color.white))
+                    } else {
+                        Text("Системні нагадування надходять зі стандартним звуком iOS. Переконайтеся, що на iPhone вимкнено беззвучний режим.")
+                            .font(.caption2)
+                            .foregroundColor(.appTextSecondary)
                     }
                 }
                 .padding(14)
@@ -310,6 +336,7 @@ struct SettingsView: View {
             masterAddress = store.masterAddress
             masterInstagram = store.masterInstagram
             reminderTemplate = store.reminderTemplate
+            notificationManager.refreshAuthorizationStatus()
         }
         .sheet(isPresented: $showAddService) {
             ServiceEditorSheet(store: store, existing: nil)

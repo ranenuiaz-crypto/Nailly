@@ -2,6 +2,192 @@ import SwiftUI
 import UIKit
 import Contacts
 import AudioToolbox
+import UserNotifications
+
+final class NotificationManager: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
+    static let shared = NotificationManager()
+
+    @Published var authorizationStatus: UNAuthorizationStatus = .notDetermined
+
+    private let identifierPrefix = "nailly_appt_"
+    private let testIdentifier = "nailly_test_notification"
+
+    private override init() {
+        super.init()
+    }
+
+    func configure() {
+        let center = UNUserNotificationCenter.current()
+        center.delegate = self
+        refreshAuthorizationStatus()
+    }
+
+    func refreshAuthorizationStatus() {
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            DispatchQueue.main.async {
+                self.authorizationStatus = settings.authorizationStatus
+            }
+        }
+    }
+
+    func requestAuthorization(completion: ((Bool) -> Void)? = nil) {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+            DispatchQueue.main.async {
+                self.refreshAuthorizationStatus()
+                completion?(granted)
+            }
+        }
+    }
+
+    // Ensure banners and sound play even when the app is open in the foreground
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        let enableSound = UserDefaults.standard.object(forKey: "enable_sound") == nil
+            ? true
+            : UserDefaults.standard.bool(forKey: "enable_sound")
+        if enableSound {
+            completionHandler([.banner, .list, .sound, .badge])
+        } else {
+            completionHandler([.banner, .list, .badge])
+        }
+    }
+
+    func scheduleReminder(
+        for appointment: Appointment,
+        clientName: String,
+        minutesBefore: Int,
+        enableSound: Bool
+    ) {
+        let center = UNUserNotificationCenter.current()
+        let identifier = reminderIdentifier(for: appointment.id)
+        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+
+        guard appointment.status == .scheduled else { return }
+        let fireDate = appointment.date.addingTimeInterval(TimeInterval(-minutesBefore * 60))
+        guard fireDate > Date() else { return }
+
+        center.getNotificationSettings { settings in
+            switch settings.authorizationStatus {
+            case .authorized, .provisional, .ephemeral:
+                self.addReminderRequest(
+                    for: appointment,
+                    clientName: clientName,
+                    minutesBefore: minutesBefore,
+                    enableSound: enableSound
+                )
+            case .notDetermined:
+                self.requestAuthorization { granted in
+                    if granted {
+                        self.addReminderRequest(
+                            for: appointment,
+                            clientName: clientName,
+                            minutesBefore: minutesBefore,
+                            enableSound: enableSound
+                        )
+                    }
+                }
+            default:
+                break
+            }
+        }
+    }
+
+    private func addReminderRequest(
+        for appointment: Appointment,
+        clientName: String,
+        minutesBefore: Int,
+        enableSound: Bool
+    ) {
+        let fireDate = appointment.date.addingTimeInterval(TimeInterval(-minutesBefore * 60))
+        guard appointment.status == .scheduled, fireDate > Date() else { return }
+
+        let timeFormatter = DateFormatter()
+        timeFormatter.locale = Locale(identifier: "uk_UA")
+        timeFormatter.dateFormat = "HH:mm"
+        let timeStr = timeFormatter.string(from: appointment.date)
+
+        let content = UNMutableNotificationContent()
+        content.title = "Нагадування про запис"
+        content.body = "\(clientName) о \(timeStr) — \(appointment.service) (через \(minutesBefore) хв)"
+        content.sound = enableSound ? .default : nil
+        content.badge = 1
+
+        let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: fireDate)
+        let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+        let request = UNNotificationRequest(
+            identifier: reminderIdentifier(for: appointment.id),
+            content: content,
+            trigger: trigger
+        )
+        UNUserNotificationCenter.current().add(request, withCompletionHandler: nil)
+    }
+
+    func cancelReminder(for appointmentId: UUID) {
+        UNUserNotificationCenter.current()
+            .removePendingNotificationRequests(withIdentifiers: [reminderIdentifier(for: appointmentId)])
+    }
+
+    func rescheduleAll(appointments: [Appointment], clients: [Client], minutesBefore: Int, enableSound: Bool) {
+        let center = UNUserNotificationCenter.current()
+        center.getNotificationSettings { settings in
+            let isAllowed = settings.authorizationStatus == .authorized
+                || settings.authorizationStatus == .provisional
+                || settings.authorizationStatus == .ephemeral
+
+            center.getPendingNotificationRequests { requests in
+                let oldIds = requests.map(\.identifier).filter { $0.hasPrefix(self.identifierPrefix) }
+                if !oldIds.isEmpty {
+                    center.removePendingNotificationRequests(withIdentifiers: oldIds)
+                }
+                guard isAllowed else { return }
+                for appointment in appointments where appointment.status == .scheduled {
+                    let name = clients.first(where: { $0.id == appointment.clientId })?.name ?? "Клієнтка"
+                    self.addReminderRequest(
+                        for: appointment,
+                        clientName: name,
+                        minutesBefore: minutesBefore,
+                        enableSound: enableSound
+                    )
+                }
+            }
+        }
+    }
+
+    func scheduleTestNotification(enableSound: Bool, completion: ((Bool) -> Void)? = nil) {
+        requestAuthorization { granted in
+            guard granted else {
+                completion?(false)
+                return
+            }
+            let content = UNMutableNotificationContent()
+            content.title = "Тест сповіщення Nailly"
+            content.body = enableSound
+                ? "Звукове нагадування працює коректно ✨"
+                : "Сповіщення працює (звук вимкнено в налаштуваннях)."
+            content.sound = enableSound ? .default : nil
+            content.badge = 1
+
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
+            let request = UNNotificationRequest(
+                identifier: self.testIdentifier,
+                content: content,
+                trigger: trigger
+            )
+            UNUserNotificationCenter.current().add(request) { error in
+                DispatchQueue.main.async {
+                    completion?(error == nil)
+                }
+            }
+        }
+    }
+
+    private func reminderIdentifier(for appointmentId: UUID) -> String {
+        "\(identifierPrefix)\(appointmentId.uuidString)"
+    }
+}
 
 final class NaillyStore: ObservableObject {
     static let defaultReminderTemplate = "Привіт, {ім'я} ✨ Нагадую про запис на {дата} о {час} ({послуга}, {ціна}). Адреса: {адреса}. Якщо плани зміняться — напиши, будь ласка 💕 До зустрічі!"
@@ -16,8 +202,18 @@ final class NaillyStore: ObservableObject {
     @Published var masterAddress: String = "" { didSet { UserDefaults.standard.set(masterAddress, forKey: "master_address") } }
     @Published var masterInstagram: String = "" { didSet { UserDefaults.standard.set(masterInstagram, forKey: "master_instagram") } }
     @Published var reminderTemplate: String = NaillyStore.defaultReminderTemplate { didSet { UserDefaults.standard.set(reminderTemplate, forKey: "reminder_template") } }
-    @Published var enableSound: Bool = true { didSet { UserDefaults.standard.set(enableSound, forKey: "enable_sound") } }
-    @Published var reminderMinutes: Int = 30 { didSet { UserDefaults.standard.set(reminderMinutes, forKey: "reminder_minutes") } }
+    @Published var enableSound: Bool = true {
+        didSet {
+            UserDefaults.standard.set(enableSound, forKey: "enable_sound")
+            rescheduleAllNotifications()
+        }
+    }
+    @Published var reminderMinutes: Int = 30 {
+        didSet {
+            UserDefaults.standard.set(reminderMinutes, forKey: "reminder_minutes")
+            rescheduleAllNotifications()
+        }
+    }
     @Published var selectedSoundId: Int = 1007 { didSet { UserDefaults.standard.set(selectedSoundId, forKey: "selected_sound_id") } }
 
     static let iosSounds: [(id: Int, name: String)] = [
@@ -61,6 +257,7 @@ final class NaillyStore: ObservableObject {
         if cleanedClients != self.clients {
             self.clients = cleanedClients
         }
+        rescheduleAllNotifications()
     }
 
     // MARK: - Persistence
@@ -111,10 +308,13 @@ final class NaillyStore: ObservableObject {
     func testSound() {
         let generator = UIImpactFeedbackGenerator(style: .medium)
         generator.impactOccurred()
-        if enableSound {
-            AudioServicesPlaySystemSound(SystemSoundID(selectedSoundId))
+        NotificationManager.shared.scheduleTestNotification(enableSound: enableSound) { [weak self] success in
+            if success {
+                self?.showToast("Тест сповіщення надіслано")
+            } else {
+                self?.showToast("Дозвольте сповіщення в Налаштуваннях iPhone")
+            }
         }
-        showToast("Тест нагадування спрацював")
     }
 
     // MARK: - Services
@@ -284,7 +484,17 @@ final class NaillyStore: ObservableObject {
     func addAppointment(_ appointment: Appointment) {
         appointments.append(appointment)
         appointments.sort { $0.date < $1.date }
+        scheduleNotification(for: appointment)
         showToast("Запис додано")
+    }
+
+    func updateAppointment(_ appointment: Appointment) {
+        if let idx = appointments.firstIndex(where: { $0.id == appointment.id }) {
+            appointments[idx] = appointment
+            appointments.sort { $0.date < $1.date }
+            scheduleNotification(for: appointment)
+            showToast("Запис оновлено")
+        }
     }
 
     func completeAppointment(_ appointment: Appointment, paymentMethod: PaymentMethod) {
@@ -292,6 +502,7 @@ final class NaillyStore: ObservableObject {
             appointments[idx].status = .completed
             appointments[idx].isPaid = true
             appointments[idx].paymentMethod = paymentMethod
+            NotificationManager.shared.cancelReminder(for: appointment.id)
             showToast("Оплачено (\(paymentMethod.title))")
         }
     }
@@ -300,12 +511,33 @@ final class NaillyStore: ObservableObject {
         if let idx = appointments.firstIndex(where: { $0.id == appointment.id }) {
             appointments[idx].status = .cancelled
             appointments[idx].isPaid = false
+            NotificationManager.shared.cancelReminder(for: appointment.id)
             showToast("Запис скасовано")
         }
     }
 
     func deleteAppointment(_ appointment: Appointment) {
         appointments.removeAll { $0.id == appointment.id }
+        NotificationManager.shared.cancelReminder(for: appointment.id)
+    }
+
+    func scheduleNotification(for appointment: Appointment) {
+        let name = client(for: appointment.clientId)?.name ?? "Клієнтка"
+        NotificationManager.shared.scheduleReminder(
+            for: appointment,
+            clientName: name,
+            minutesBefore: reminderMinutes,
+            enableSound: enableSound
+        )
+    }
+
+    func rescheduleAllNotifications() {
+        NotificationManager.shared.rescheduleAll(
+            appointments: appointments,
+            clients: clients,
+            minutesBefore: reminderMinutes,
+            enableSound: enableSound
+        )
     }
 
     // MARK: - Expenses & Shopping List
@@ -506,6 +738,7 @@ final class NaillyStore: ObservableObject {
             ShoppingItem(title: "Одноразові пилки 180/240", isChecked: false),
             ShoppingItem(title: "Крафт-пакети для стерилізації", isChecked: true)
         ]
+        rescheduleAllNotifications()
         showToast("Демо-дані завантажено")
     }
 }

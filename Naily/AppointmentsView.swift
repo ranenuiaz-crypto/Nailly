@@ -7,6 +7,7 @@ struct AppointmentsView: View {
     @State private var selectedDate: Date = Date()
     @State private var statusFilter: String = "Всі"
     @State private var showDatePicker = false
+    @State private var editingAppointment: Appointment? = nil
 
     private let filters = ["Всі", "Заплановані", "Виконані", "Скасовані"]
     private let ukLocale = Locale(identifier: "uk_UA")
@@ -252,7 +253,9 @@ struct AppointmentsView: View {
                 } else {
                     VStack(spacing: 12) {
                         ForEach(dayAppointments) { app in
-                            AppointmentCardView(store: store, appointment: app)
+                            AppointmentCardView(store: store, appointment: app) {
+                                editingAppointment = app
+                            }
                         }
                     }
                     .padding(.horizontal, 16)
@@ -278,6 +281,9 @@ struct AppointmentsView: View {
             }
             .preferredColorScheme(.light)
         }
+        .sheet(item: $editingAppointment) { app in
+            AddAppointmentSheet(store: store, defaultDate: app.date, existing: app)
+        }
     }
 
     private func weekdayShort(for date: Date) -> String {
@@ -291,6 +297,7 @@ struct AppointmentsView: View {
 struct AppointmentCardView: View {
     @ObservedObject var store: NaillyStore
     let appointment: Appointment
+    var onEdit: () -> Void = {}
 
     private var timeString: String {
         let df = DateFormatter()
@@ -308,6 +315,10 @@ struct AppointmentCardView: View {
         case .cancelled: return .red
         case .scheduled: return .appAccentGold
         }
+    }
+
+    private var trimmedNote: String {
+        appointment.note.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     var body: some View {
@@ -337,6 +348,20 @@ struct AppointmentCardView: View {
                     Text("\(appointment.service) • \(appointment.durationMinutes) хв")
                         .font(.caption)
                         .foregroundColor(.appTextSecondary)
+
+                    if !trimmedNote.isEmpty {
+                        HStack(alignment: .top, spacing: 5) {
+                            Image(systemName: "note.text")
+                                .font(.caption2)
+                                .foregroundColor(.appAccentGold)
+                                .padding(.top, 2)
+                            Text(trimmedNote)
+                                .font(.caption)
+                                .foregroundColor(.appTextSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(.top, 2)
+                    }
                 }
 
                 Spacer()
@@ -351,6 +376,10 @@ struct AppointmentCardView: View {
                             .foregroundColor(.appTextSecondary)
                     }
                 }
+            }
+            .contentShape(Rectangle())
+            .onTapGesture {
+                onEdit()
             }
 
             Divider().background(Color.cardBorder)
@@ -396,6 +425,15 @@ struct AppointmentCardView: View {
 
                 Spacer()
 
+                Button {
+                    onEdit()
+                } label: {
+                    Image(systemName: "pencil")
+                        .font(.caption)
+                        .foregroundColor(.appTextSecondary)
+                        .padding(7)
+                }
+
                 Button(role: .destructive) {
                     store.deleteAppointment(appointment)
                 } label: {
@@ -415,25 +453,61 @@ struct AddAppointmentSheet: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var store: NaillyStore
     var defaultDate: Date
+    let existing: Appointment?
 
     @State private var selectedClientId: UUID?
     @State private var quickClientName: String = ""
     @State private var quickClientInsta: String = ""
+    @State private var selectedServiceId: UUID? = nil
     @State private var serviceName: String = ""
     @State private var priceText: String = "800"
     @State private var durationMinutes: Int = 90
     @State private var date: Date = Date()
     @State private var paymentMethod: PaymentMethod = .cash
+    @State private var note: String = ""
 
-    init(store: NaillyStore, defaultDate: Date) {
+    private static func priceInputString(_ value: Double) -> String {
+        if value.truncatingRemainder(dividingBy: 1) == 0 {
+            return String(Int(value))
+        }
+        return String(value)
+    }
+
+    init(store: NaillyStore, defaultDate: Date, existing: Appointment? = nil) {
         self.store = store
         self.defaultDate = defaultDate
-        _date = State(initialValue: defaultDate)
-        _selectedClientId = State(initialValue: store.clients.first?.id)
-        if let firstService = store.services.first {
-            _serviceName = State(initialValue: firstService.name)
-            _priceText = State(initialValue: String(Int(firstService.price)))
-            _durationMinutes = State(initialValue: firstService.durationMinutes)
+        self.existing = existing
+
+        if let existing = existing {
+            _date = State(initialValue: existing.date)
+            _selectedClientId = State(initialValue: store.clients.contains(where: { $0.id == existing.clientId }) ? existing.clientId : nil)
+            _priceText = State(initialValue: Self.priceInputString(existing.price))
+            _durationMinutes = State(initialValue: existing.durationMinutes)
+            _paymentMethod = State(initialValue: existing.paymentMethod)
+            _note = State(initialValue: existing.note)
+
+            let normalizedService = existing.service.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            if let matched = store.services.first(where: {
+                $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == normalizedService
+            }) {
+                _selectedServiceId = State(initialValue: matched.id)
+                _serviceName = State(initialValue: matched.name)
+            } else {
+                _selectedServiceId = State(initialValue: nil)
+                _serviceName = State(initialValue: existing.service)
+            }
+        } else {
+            _date = State(initialValue: defaultDate)
+            _selectedClientId = State(initialValue: store.clients.first?.id)
+            if let firstService = store.services.first {
+                _selectedServiceId = State(initialValue: firstService.id)
+                _serviceName = State(initialValue: firstService.name)
+                _priceText = State(initialValue: Self.priceInputString(firstService.price))
+                _durationMinutes = State(initialValue: firstService.durationMinutes)
+            } else {
+                _selectedServiceId = State(initialValue: nil)
+                _serviceName = State(initialValue: "")
+            }
         }
     }
 
@@ -466,33 +540,42 @@ struct AddAppointmentSheet: View {
                 }
 
                 Section("Послуга") {
-                    if !store.services.isEmpty {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                ForEach(store.services) { srv in
-                                    Button {
-                                        serviceName = srv.name
-                                        priceText = String(Int(srv.price))
-                                        durationMinutes = srv.durationMinutes
-                                    } label: {
-                                        Text("\(srv.name) • \(srv.price.uahString)")
-                                            .font(.caption.weight(.semibold))
-                                            .foregroundColor(.appAccentPink)
-                                            .padding(.horizontal, 10)
-                                            .padding(.vertical, 6)
-                                            .background(Capsule().fill(Color.appAccentPinkSoft))
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
+                    Picker("Послуга", selection: $selectedServiceId) {
+                        ForEach(store.services) { srv in
+                            Text("\(srv.name) • \(srv.price.uahString) • \(srv.durationMinutes) хв")
+                                .tag(UUID?.some(srv.id))
+                        }
+                        Text("Своя послуга")
+                            .tag(UUID?.none)
+                    }
+                    .pickerStyle(.menu)
+                    .tint(.appAccentPink)
+                    .onChange(of: selectedServiceId) { newId in
+                        if let id = newId, let srv = store.services.first(where: { $0.id == id }) {
+                            serviceName = srv.name
+                            priceText = Self.priceInputString(srv.price)
+                            durationMinutes = srv.durationMinutes
+                        } else if store.services.contains(where: {
+                            $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ==
+                                serviceName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                        }) {
+                            serviceName = ""
                         }
                     }
-                    TextField("Назва послуги", text: $serviceName)
-                    HStack {
-                        TextField("Ціна (₴)", text: $priceText)
-                            .keyboardType(.decimalPad)
-                        Stepper("\(durationMinutes) хв", value: $durationMinutes, in: 15...360, step: 15)
+
+                    if selectedServiceId == nil {
+                        TextField("Введіть назву послуги", text: $serviceName)
                     }
+
+                    HStack {
+                        Text("Ціна (₴)")
+                            .foregroundColor(.appTextSecondary)
+                        Spacer()
+                        TextField("0", text: $priceText)
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                    }
+                    Stepper("Тривалість: \(durationMinutes) хв", value: $durationMinutes, in: 15...360, step: 15)
                 }
 
                 Section("Дата та оплата") {
@@ -504,8 +587,22 @@ struct AddAppointmentSheet: View {
                     }
                     .pickerStyle(.segmented)
                 }
+
+                Section("Нотатки") {
+                    TextField("Нотатки (форма, дизайн, побажання)", text: $note, axis: .vertical)
+                        .lineLimit(3...6)
+                }
+
+                if let existing = existing {
+                    Section {
+                        Button("Видалити запис", role: .destructive) {
+                            store.deleteAppointment(existing)
+                            dismiss()
+                        }
+                    }
+                }
             }
-            .navigationTitle("Новий запис")
+            .navigationTitle(existing == nil ? "Новий запис" : "Редагувати запис")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -531,19 +628,44 @@ struct AddAppointmentSheet: View {
             clientId = newClient.id
         }
         guard let cid = clientId else { return }
-        let finalService = serviceName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Манікюр" : serviceName
-        let price = Double(priceText.replacingOccurrences(of: ",", with: ".")) ?? 0
 
-        store.addAppointment(Appointment(
-            clientId: cid,
-            date: date,
-            service: finalService,
-            durationMinutes: durationMinutes,
-            price: price,
-            isPaid: false,
-            status: .scheduled,
-            paymentMethod: paymentMethod
-        ))
+        let finalService: String
+        if let serviceId = selectedServiceId, let srv = store.services.first(where: { $0.id == serviceId }) {
+            finalService = srv.name
+        } else {
+            let trimmedService = serviceName.trimmingCharacters(in: .whitespacesAndNewlines)
+            finalService = trimmedService.isEmpty ? "Своя послуга" : trimmedService
+        }
+
+        let price = Double(priceText.replacingOccurrences(of: ",", with: ".")) ?? 0
+        let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if let existing = existing {
+            store.updateAppointment(Appointment(
+                id: existing.id,
+                clientId: cid,
+                date: date,
+                service: finalService,
+                durationMinutes: durationMinutes,
+                price: price,
+                isPaid: existing.isPaid,
+                status: existing.status,
+                paymentMethod: paymentMethod,
+                note: trimmedNote
+            ))
+        } else {
+            store.addAppointment(Appointment(
+                clientId: cid,
+                date: date,
+                service: finalService,
+                durationMinutes: durationMinutes,
+                price: price,
+                isPaid: false,
+                status: .scheduled,
+                paymentMethod: paymentMethod,
+                note: trimmedNote
+            ))
+        }
         dismiss()
     }
 }

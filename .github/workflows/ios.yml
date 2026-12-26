@@ -15,4 +15,10 @@ jobs:
 
       - name: Build Naily (Simulator, without signing)
         run: |
-          xcodebuild \n            -project Naily.xcodeproj \n            -scheme Naily \n            -sdk iphonesimulator \n            -destination 'generic/platform=iOS Simulator' \n            CODE_SIGNING_ALLOWED=NO \n            clean build
+          xcodebuild \
+            -project Naily.xcodeproj \
+            -scheme Naily \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            clean build

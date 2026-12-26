@@ -100,11 +100,11 @@ struct AppointmentsView: View {
                             selectedDate = Date()
                         }
                         .font(.caption.weight(.semibold))
-                        .foregroundColor(.appAccentGold)
+                        .foregroundColor(.appAccentGoldText)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
                         .background(Capsule().fill(Color.appAccentGoldSoft))
-                        .overlay(Capsule().stroke(Color.appAccentGold.opacity(0.6), lineWidth: 1))
+                        .overlay(Capsule().stroke(Color.appAccentGold.opacity(0.65), lineWidth: 1))
 
                         Button {
                             showDatePicker = true
@@ -299,21 +299,53 @@ struct AppointmentCardView: View {
     let appointment: Appointment
     var onEdit: () -> Void = {}
 
-    private var timeString: String {
+    private var timeRangeString: String {
+        let df = DateFormatter()
+        df.dateFormat = "HH:mm"
+        let end = appointment.date.addingTimeInterval(TimeInterval(max(appointment.durationMinutes, 1) * 60))
+        return "\(df.string(from: appointment.date)) – \(df.string(from: end))"
+    }
+
+    private var startTimeString: String {
         let df = DateFormatter()
         df.dateFormat = "HH:mm"
         return df.string(from: appointment.date)
     }
 
+    private var client: Client? {
+        store.client(for: appointment.clientId)
+    }
+
     private var clientName: String {
-        store.client(for: appointment.clientId)?.name ?? "Гість"
+        client?.name ?? "Гість"
+    }
+
+    private var hasPhone: Bool {
+        guard let phone = client?.phone else { return false }
+        return !store.normalizePhone(phone).isEmpty
     }
 
     private var statusColor: Color {
         switch appointment.status {
         case .completed: return .appGreen
         case .cancelled: return .red
+        case .scheduled: return .appAccentGoldText
+        }
+    }
+
+    private var accentBarColor: Color {
+        switch appointment.status {
+        case .completed: return .appGreen
+        case .cancelled: return Color.red.opacity(0.65)
         case .scheduled: return .appAccentGold
+        }
+    }
+
+    private var timeBadgeColor: Color {
+        switch appointment.status {
+        case .completed: return .appGreen
+        case .cancelled: return Color.appTextSecondary.opacity(0.75)
+        case .scheduled: return .appAccentPink
         }
     }
 
@@ -323,37 +355,44 @@ struct AppointmentCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 8) {
-                        Text(timeString)
+            HStack(alignment: .top, spacing: 10) {
+                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                    .fill(accentBarColor)
+                    .frame(width: 4)
+                    .padding(.vertical, 2)
+
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(spacing: 6) {
+                        Text(startTimeString)
                             .font(.caption.weight(.bold))
                             .foregroundColor(.white)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(Capsule().fill(appointment.status == .completed ? Color.appGreen : Color.appAccentPink))
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 3.5)
+                            .background(Capsule().fill(timeBadgeColor))
 
                         Text(appointment.status.singleTitle)
                             .font(.caption2.weight(.semibold))
                             .foregroundColor(statusColor)
                             .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(Capsule().fill(statusColor.opacity(0.12)))
+                            .padding(.vertical, 3.5)
+                            .background(Capsule().fill(accentBarColor.opacity(0.13)))
                     }
 
                     Text(clientName)
                         .font(.headline)
-                        .foregroundColor(.appTextPrimary)
+                        .foregroundColor(appointment.status == .cancelled ? .appTextSecondary : .appTextPrimary)
+                        .strikethrough(appointment.status == .cancelled, color: .appTextSecondary.opacity(0.7))
 
-                    Text("\(appointment.service) • \(appointment.durationMinutes) хв")
+                    Text("\(appointment.service) • \(appointment.durationMinutes) хв (\(timeRangeString))")
                         .font(.caption)
                         .foregroundColor(.appTextSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     if !trimmedNote.isEmpty {
                         HStack(alignment: .top, spacing: 5) {
                             Image(systemName: "note.text")
                                 .font(.caption2)
-                                .foregroundColor(.appAccentGold)
+                                .foregroundColor(.appAccentGoldText)
                                 .padding(.top, 2)
                             Text(trimmedNote)
                                 .font(.caption)
@@ -364,15 +403,20 @@ struct AppointmentCardView: View {
                     }
                 }
 
-                Spacer()
+                Spacer(minLength: 8)
 
                 VStack(alignment: .trailing, spacing: 4) {
                     Text(appointment.price.uahString)
                         .font(.headline.weight(.bold))
-                        .foregroundColor(appointment.status == .completed ? .appGreen : .appTextPrimary)
+                        .foregroundColor(
+                            appointment.status == .completed
+                                ? .appGreen
+                                : (appointment.status == .cancelled ? .appTextSecondary : .appTextPrimary)
+                        )
+                        .strikethrough(appointment.status == .cancelled, color: .appTextSecondary.opacity(0.7))
                     if appointment.isPaid {
                         Label(appointment.paymentMethod.title, systemImage: appointment.paymentMethod.icon)
-                            .font(.caption2)
+                            .font(.caption2.weight(.medium))
                             .foregroundColor(.appTextSecondary)
                     }
                 }
@@ -382,83 +426,141 @@ struct AppointmentCardView: View {
                 onEdit()
             }
 
-            Divider().background(Color.cardBorder)
+            Divider().overlay(Color.cardBorder)
 
-            HStack(spacing: 8) {
-                if appointment.status == .scheduled {
-                    Menu {
-                        Button {
-                            store.completeAppointment(appointment, paymentMethod: .cash)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    if appointment.status == .scheduled {
+                        Menu {
+                            Button {
+                                store.completeAppointment(appointment, paymentMethod: .cash)
+                            } label: {
+                                Label("Оплачено (Готівка)", systemImage: "banknote")
+                            }
+                            Button {
+                                store.completeAppointment(appointment, paymentMethod: .card)
+                            } label: {
+                                Label("Оплачено (Картка)", systemImage: "creditcard")
+                            }
+                            Button(role: .destructive) {
+                                store.cancelAppointment(appointment)
+                            } label: {
+                                Label("Скасувати запис", systemImage: "xmark.circle")
+                            }
                         } label: {
-                            Label("Оплачено (Готівка)", systemImage: "banknote")
+                            Label("Готово", systemImage: "checkmark.circle.fill")
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 7)
+                                .background(Capsule().fill(Color.appGreen))
                         }
-                        Button {
-                            store.completeAppointment(appointment, paymentMethod: .card)
-                        } label: {
-                            Label("Оплачено (Картка)", systemImage: "creditcard")
-                        }
-                        Button(role: .destructive) {
-                            store.cancelAppointment(appointment)
-                        } label: {
-                            Label("Скасувати запис", systemImage: "xmark.circle")
-                        }
-                    } label: {
-                        Label("Закрити", systemImage: "checkmark.circle.fill")
+                    } else if appointment.status == .completed {
+                        Label("Оплачено", systemImage: "checkmark.seal.fill")
                             .font(.caption.weight(.semibold))
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 12)
+                            .foregroundColor(.appGreen)
+                            .padding(.horizontal, 11)
                             .padding(.vertical, 7)
-                            .background(Capsule().fill(Color.appGreen))
+                            .background(Capsule().fill(Color.appGreen.opacity(0.12)))
+                    }
+
+                    Button {
+                        store.copyReminderText(for: appointment)
+                    } label: {
+                        Label("Текст", systemImage: "doc.on.doc")
+                            .font(.caption.weight(.semibold))
+                            .foregroundColor(.appAccentGoldText)
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 7)
+                            .background(Capsule().fill(Color.appAccentGoldSoft))
+                            .overlay(Capsule().stroke(Color.appAccentGold.opacity(0.45), lineWidth: 1))
+                    }
+
+                    Button {
+                        store.copyReminderAndOpenInstagram(for: appointment)
+                    } label: {
+                        Label("Insta", systemImage: "camera")
+                            .font(.caption.weight(.semibold))
+                            .foregroundColor(.appAccentPink)
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 7)
+                            .background(Capsule().fill(Color.appAccentPinkSoft))
+                    }
+
+                    if hasPhone {
+                        Button {
+                            store.copyReminderAndOpenViber(for: appointment)
+                        } label: {
+                            Label("Viber", systemImage: "bubble.left.fill")
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(Color.purple)
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 7)
+                                .background(Capsule().fill(Color.purple.opacity(0.10)))
+                        }
+
+                        Button {
+                            store.openSMS(for: appointment)
+                        } label: {
+                            Label("SMS", systemImage: "message.fill")
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(.appTextPrimary)
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 7)
+                                .background(Capsule().fill(Color.appBackground))
+                                .overlay(Capsule().stroke(Color.cardBorder, lineWidth: 1))
+                        }
+                    }
+
+                    Button {
+                        onEdit()
+                    } label: {
+                        Image(systemName: "pencil")
+                            .font(.caption.weight(.semibold))
+                            .foregroundColor(.appTextSecondary)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 7)
+                            .background(Circle().fill(Color.appBackground))
+                    }
+
+                    Button(role: .destructive) {
+                        store.deleteAppointment(appointment)
+                    } label: {
+                        Image(systemName: "trash")
+                            .font(.caption.weight(.semibold))
+                            .foregroundColor(.red.opacity(0.85))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 7)
+                            .background(Circle().fill(Color.red.opacity(0.08)))
                     }
                 }
-
-                Button {
-                    store.copyReminderAndOpenInstagram(for: appointment)
-                } label: {
-                    Label("Insta", systemImage: "camera")
-                        .font(.caption.weight(.semibold))
-                        .foregroundColor(.appAccentPink)
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 7)
-                        .background(Capsule().fill(Color.appAccentPinkSoft))
-                }
-
-                Spacer()
-
-                Button {
-                    onEdit()
-                } label: {
-                    Image(systemName: "pencil")
-                        .font(.caption)
-                        .foregroundColor(.appTextSecondary)
-                        .padding(7)
-                }
-
-                Button(role: .destructive) {
-                    store.deleteAppointment(appointment)
-                } label: {
-                    Image(systemName: "trash")
-                        .font(.caption)
-                        .foregroundColor(.appTextSecondary)
-                        .padding(7)
-                }
+                .padding(.vertical, 1)
             }
         }
         .padding(14)
-        .appCard()
+        .appCard(cornerRadius: 20)
+        .opacity(appointment.status == .cancelled ? 0.85 : 1.0)
     }
 }
 
 struct AddAppointmentSheet: View {
+    private enum ServiceChoice: Hashable {
+        case preset(UUID)
+        case custom
+    }
+
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var store: NaillyStore
     var defaultDate: Date
     let existing: Appointment?
 
     @State private var selectedClientId: UUID?
+    @State private var isCreatingNewClient: Bool = false
+    @State private var showClientPicker: Bool = false
     @State private var quickClientName: String = ""
+    @State private var quickClientPhone: String = ""
     @State private var quickClientInsta: String = ""
-    @State private var selectedServiceId: UUID? = nil
+    @State private var selectedServiceChoice: ServiceChoice = .custom
     @State private var serviceName: String = ""
     @State private var priceText: String = "800"
     @State private var durationMinutes: Int = 90
@@ -473,6 +575,50 @@ struct AddAppointmentSheet: View {
         return String(value)
     }
 
+    private var selectedClient: Client? {
+        guard let id = selectedClientId else { return nil }
+        return store.client(for: id)
+    }
+
+    private var selectedPresetService: Service? {
+        if case .preset(let id) = selectedServiceChoice {
+            return store.services.first(where: { $0.id == id })
+        }
+        return nil
+    }
+
+    private var effectiveDurationMinutes: Int {
+        selectedPresetService?.durationMinutes ?? durationMinutes
+    }
+
+    private var overlappingAppointment: Appointment? {
+        guard (existing?.status ?? .scheduled) != .cancelled else { return nil }
+        return store.conflictingAppointment(
+            for: date,
+            durationMinutes: effectiveDurationMinutes,
+            excluding: existing?.id
+        )
+    }
+
+    private func formatTime(_ value: Date) -> String {
+        let df = DateFormatter()
+        df.dateFormat = "HH:mm"
+        return df.string(from: value)
+    }
+
+    private func timeRangeString(start: Date, durationMinutes: Int) -> String {
+        let end = start.addingTimeInterval(TimeInterval(max(durationMinutes, 1) * 60))
+        return "\(formatTime(start)) – \(formatTime(end))"
+    }
+
+    private var canSave: Bool {
+        guard overlappingAppointment == nil else { return false }
+        if selectedClient != nil {
+            return true
+        }
+        return !quickClientName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     init(store: NaillyStore, defaultDate: Date, existing: Appointment? = nil) {
         self.store = store
         self.defaultDate = defaultDate
@@ -480,7 +626,9 @@ struct AddAppointmentSheet: View {
 
         if let existing = existing {
             _date = State(initialValue: existing.date)
-            _selectedClientId = State(initialValue: store.clients.contains(where: { $0.id == existing.clientId }) ? existing.clientId : nil)
+            let clientExists = store.clients.contains(where: { $0.id == existing.clientId })
+            _selectedClientId = State(initialValue: clientExists ? existing.clientId : nil)
+            _isCreatingNewClient = State(initialValue: !clientExists && store.clients.isEmpty)
             _priceText = State(initialValue: Self.priceInputString(existing.price))
             _durationMinutes = State(initialValue: existing.durationMinutes)
             _paymentMethod = State(initialValue: existing.paymentMethod)
@@ -489,26 +637,36 @@ struct AddAppointmentSheet: View {
             let normalizedService = existing.service.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             if let matched = store.services.first(where: {
                 $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == normalizedService
+                    && abs($0.price - existing.price) < 0.01
+                    && $0.durationMinutes == existing.durationMinutes
             }) {
-                _selectedServiceId = State(initialValue: matched.id)
+                _selectedServiceChoice = State(initialValue: .preset(matched.id))
                 _serviceName = State(initialValue: matched.name)
             } else {
-                _selectedServiceId = State(initialValue: nil)
+                _selectedServiceChoice = State(initialValue: .custom)
                 _serviceName = State(initialValue: existing.service)
             }
         } else {
             _date = State(initialValue: defaultDate)
-            _selectedClientId = State(initialValue: store.clients.first?.id)
+            _selectedClientId = State(initialValue: nil)
+            _isCreatingNewClient = State(initialValue: store.clients.isEmpty)
             if let firstService = store.services.first {
-                _selectedServiceId = State(initialValue: firstService.id)
+                _selectedServiceChoice = State(initialValue: .preset(firstService.id))
                 _serviceName = State(initialValue: firstService.name)
                 _priceText = State(initialValue: Self.priceInputString(firstService.price))
                 _durationMinutes = State(initialValue: firstService.durationMinutes)
             } else {
-                _selectedServiceId = State(initialValue: nil)
+                _selectedServiceChoice = State(initialValue: .custom)
                 _serviceName = State(initialValue: "")
             }
         }
+    }
+
+    private func clientSubtitle(for client: Client) -> String {
+        var parts: [String] = []
+        if !client.phone.isEmpty { parts.append(client.phone) }
+        if !client.instagram.isEmpty { parts.append("@\(client.instagram)") }
+        return parts.joined(separator: " • ")
     }
 
     var body: some View {
@@ -516,18 +674,66 @@ struct AddAppointmentSheet: View {
             Form {
                 Section("Клієнтка") {
                     if !store.clients.isEmpty {
-                        Picker("Оберіть з бази", selection: $selectedClientId) {
-                            Text("— Нова клієнтка —").tag(UUID?.none)
-                            ForEach(store.clients.sorted { $0.name < $1.name }) { c in
-                                Text(c.name).tag(UUID?.some(c.id))
+                        Button {
+                            showClientPicker = true
+                        } label: {
+                            HStack(spacing: 12) {
+                                if let client = selectedClient {
+                                    Circle()
+                                        .fill(Color.appAccentPinkSoft)
+                                        .frame(width: 36, height: 36)
+                                        .overlay(
+                                            Text(client.initials)
+                                                .font(.caption.weight(.bold))
+                                                .foregroundColor(.appAccentPink)
+                                        )
+
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(client.name)
+                                            .font(.subheadline.weight(.semibold))
+                                            .foregroundColor(.appTextPrimary)
+                                        let detail = clientSubtitle(for: client)
+                                        if !detail.isEmpty {
+                                            Text(detail)
+                                                .font(.caption)
+                                                .foregroundColor(.appTextSecondary)
+                                                .lineLimit(1)
+                                        }
+                                    }
+                                } else {
+                                    Image(systemName: "magnifyingglass")
+                                        .font(.system(size: 15, weight: .semibold))
+                                        .foregroundColor(.appAccentPink)
+                                        .frame(width: 36, height: 36)
+                                        .background(Circle().fill(Color.appAccentPinkSoft))
+
+                                    Text(isCreatingNewClient
+                                         ? "Знайти існуючу клієнтку"
+                                         : "Пошук за ім'ям або телефоном...")
+                                        .font(.subheadline)
+                                        .foregroundColor(isCreatingNewClient ? .appAccentPink : .appTextSecondary)
+                                }
+
+                                Spacer()
+
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundColor(.appTextSecondary.opacity(0.6))
                             }
+                            .padding(.vertical, 2)
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
                     }
 
-                    if selectedClientId == nil || store.clients.isEmpty {
+                    if (isCreatingNewClient && selectedClient == nil) || store.clients.isEmpty {
                         TextField("Ім'я нової клієнтки", text: $quickClientName)
+                        TextField("Телефон (необов'язково)", text: $quickClientPhone)
+                            .keyboardType(.phonePad)
                         HStack {
                             TextField("@instagram (необов'язково)", text: $quickClientInsta)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
                             Button("Вставити") {
                                 if let pasted = UIPasteboard.general.string {
                                     quickClientInsta = store.cleanInstagram(pasted)
@@ -539,47 +745,121 @@ struct AddAppointmentSheet: View {
                     }
                 }
 
-                Section("Послуга") {
-                    Picker("Послуга", selection: $selectedServiceId) {
+                Section {
+                    Picker("Послуга", selection: $selectedServiceChoice) {
                         ForEach(store.services) { srv in
                             Text("\(srv.name) • \(srv.price.uahString) • \(srv.durationMinutes) хв")
-                                .tag(UUID?.some(srv.id))
+                                .tag(ServiceChoice.preset(srv.id))
                         }
                         Text("Своя послуга")
-                            .tag(UUID?.none)
+                            .tag(ServiceChoice.custom)
                     }
                     .pickerStyle(.menu)
                     .tint(.appAccentPink)
-                    .onChange(of: selectedServiceId) { newId in
-                        if let id = newId, let srv = store.services.first(where: { $0.id == id }) {
-                            serviceName = srv.name
-                            priceText = Self.priceInputString(srv.price)
-                            durationMinutes = srv.durationMinutes
-                        } else if store.services.contains(where: {
-                            $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ==
-                                serviceName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-                        }) {
-                            serviceName = ""
+                    .onChange(of: selectedServiceChoice) { newChoice in
+                        switch newChoice {
+                        case .preset(let id):
+                            if let srv = store.services.first(where: { $0.id == id }) {
+                                serviceName = srv.name
+                                priceText = Self.priceInputString(srv.price)
+                                durationMinutes = srv.durationMinutes
+                            }
+                        case .custom:
+                            if store.services.contains(where: {
+                                $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ==
+                                    serviceName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                            }) {
+                                serviceName = ""
+                            }
                         }
                     }
 
-                    if selectedServiceId == nil {
-                        TextField("Введіть назву послуги", text: $serviceName)
-                    }
+                    if let preset = selectedPresetService {
+                        HStack {
+                            HStack(spacing: 5) {
+                                Text("Ціна (₴)")
+                                    .foregroundColor(.appTextSecondary)
+                                Image(systemName: "lock.fill")
+                                    .font(.caption2)
+                                    .foregroundColor(.appTextSecondary.opacity(0.65))
+                            }
+                            Spacer()
+                            Text(preset.price.uahString)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundColor(.appTextPrimary)
+                        }
 
-                    HStack {
-                        Text("Ціна (₴)")
-                            .foregroundColor(.appTextSecondary)
-                        Spacer()
-                        TextField("0", text: $priceText)
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
+                        HStack {
+                            HStack(spacing: 5) {
+                                Text("Тривалість (хв)")
+                                    .foregroundColor(.appTextSecondary)
+                                Image(systemName: "lock.fill")
+                                    .font(.caption2)
+                                    .foregroundColor(.appTextSecondary.opacity(0.65))
+                            }
+                            Spacer()
+                            Text("\(preset.durationMinutes) хв")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundColor(.appTextPrimary)
+                        }
+                    } else {
+                        TextField("Введіть назву послуги", text: $serviceName)
+
+                        HStack {
+                            Text("Ціна (₴)")
+                                .foregroundColor(.appTextSecondary)
+                            Spacer()
+                            TextField("0", text: $priceText)
+                                .keyboardType(.decimalPad)
+                                .multilineTextAlignment(.trailing)
+                        }
+                        Stepper("Тривалість: \(durationMinutes) хв", value: $durationMinutes, in: 15...360, step: 15)
                     }
-                    Stepper("Тривалість: \(durationMinutes) хв", value: $durationMinutes, in: 15...360, step: 15)
+                } header: {
+                    Text("Послуга")
+                } footer: {
+                    if selectedPresetService != nil {
+                        Text("Ціна та тривалість підставляються з прайс-листа. Щоб змінити вручну, оберіть «Своя послуга».")
+                    }
                 }
 
                 Section("Дата та оплата") {
                     DatePicker("Дата і час", selection: $date)
+
+                    HStack {
+                        Text("Закінчення візиту")
+                            .font(.subheadline)
+                            .foregroundColor(.appTextSecondary)
+                        Spacer()
+                        Text(formatTime(date.addingTimeInterval(TimeInterval(max(effectiveDurationMinutes, 1) * 60))))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundColor(overlappingAppointment == nil ? .appTextPrimary : .red)
+                    }
+
+                    if let conflict = overlappingAppointment {
+                        let conflictName = store.client(for: conflict.clientId)?.name ?? "Інша клієнтка"
+                        let conflictRange = timeRangeString(start: conflict.date, durationMinutes: conflict.durationMinutes)
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .font(.subheadline)
+                                .foregroundColor(.red)
+                                .padding(.top, 2)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Накладка часу! Збереження заблоковано.")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundColor(.red)
+                                Text("Перетин із записом: \(conflictName) (\(conflictRange))")
+                                    .font(.caption)
+                                    .foregroundColor(.red.opacity(0.9))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.red.opacity(0.09)))
+                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.red.opacity(0.35), lineWidth: 1))
+                    }
+
                     Picker("Спосіб оплати", selection: $paymentMethod) {
                         ForEach(PaymentMethod.allCases) { m in
                             Text(m.title).tag(m)
@@ -611,33 +891,70 @@ struct AddAppointmentSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Зберегти") { save() }
                         .bold()
-                        .foregroundColor(.appAccentPink)
+                        .foregroundColor(canSave ? .appAccentPink : .appTextSecondary.opacity(0.5))
+                        .disabled(!canSave)
                 }
             }
         }
         .preferredColorScheme(.light)
+        .sheet(isPresented: $showClientPicker) {
+            ClientPickerSheet(
+                store: store,
+                selectedClientId: selectedClientId,
+                onSelect: { client in
+                    selectedClientId = client.id
+                    isCreatingNewClient = false
+                },
+                onCreateNew: { initialName, initialPhone in
+                    selectedClientId = nil
+                    isCreatingNewClient = true
+                    quickClientName = initialName
+                    quickClientPhone = initialPhone
+                    quickClientInsta = ""
+                }
+            )
+        }
     }
 
     private func save() {
-        var clientId = selectedClientId
+        guard overlappingAppointment == nil else {
+            store.showToast("Є накладка часу — оберіть інший час")
+            return
+        }
+
+        var clientId = selectedClient?.id
         if clientId == nil {
             let trimmedName = quickClientName.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmedName.isEmpty else { return }
-            let newClient = Client(name: trimmedName, instagram: store.cleanInstagram(quickClientInsta))
+            let trimmedPhone = quickClientPhone.trimmingCharacters(in: .whitespacesAndNewlines)
+            let newClient = Client(
+                name: trimmedName,
+                phone: trimmedPhone,
+                instagram: store.cleanInstagram(quickClientInsta)
+            )
             store.clients.append(newClient)
             clientId = newClient.id
         }
         guard let cid = clientId else { return }
 
         let finalService: String
-        if let serviceId = selectedServiceId, let srv = store.services.first(where: { $0.id == serviceId }) {
+        let finalPrice: Double
+        let finalDuration: Int
+        if let srv = selectedPresetService {
             finalService = srv.name
+            finalPrice = srv.price
+            finalDuration = srv.durationMinutes
         } else {
             let trimmedService = serviceName.trimmingCharacters(in: .whitespacesAndNewlines)
             finalService = trimmedService.isEmpty ? "Своя послуга" : trimmedService
+            finalPrice = Double(
+                priceText
+                    .replacingOccurrences(of: " ", with: "")
+                    .replacingOccurrences(of: ",", with: ".")
+            ) ?? 0
+            finalDuration = durationMinutes
         }
 
-        let price = Double(priceText.replacingOccurrences(of: ",", with: ".")) ?? 0
         let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
 
         if let existing = existing {
@@ -646,8 +963,8 @@ struct AddAppointmentSheet: View {
                 clientId: cid,
                 date: date,
                 service: finalService,
-                durationMinutes: durationMinutes,
-                price: price,
+                durationMinutes: finalDuration,
+                price: finalPrice,
                 isPaid: existing.isPaid,
                 status: existing.status,
                 paymentMethod: paymentMethod,
@@ -658,8 +975,8 @@ struct AddAppointmentSheet: View {
                 clientId: cid,
                 date: date,
                 service: finalService,
-                durationMinutes: durationMinutes,
-                price: price,
+                durationMinutes: finalDuration,
+                price: finalPrice,
                 isPaid: false,
                 status: .scheduled,
                 paymentMethod: paymentMethod,
@@ -667,5 +984,201 @@ struct AddAppointmentSheet: View {
             ))
         }
         dismiss()
+    }
+}
+
+private struct ClientPickerSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject var store: NaillyStore
+    let selectedClientId: UUID?
+    var onSelect: (Client) -> Void
+    var onCreateNew: (_ initialName: String, _ initialPhone: String) -> Void
+
+    @State private var searchText: String = ""
+
+    private var trimmedQuery: String {
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var queryLooksLikePhone: Bool {
+        guard !trimmedQuery.isEmpty else { return false }
+        let digitsCount = trimmedQuery.filter { $0.isNumber }.count
+        let allowed = CharacterSet(charactersIn: "0123456789+-() ")
+        return trimmedQuery.unicodeScalars.allSatisfy { allowed.contains($0) } && digitsCount >= 5
+    }
+
+    private var filteredClients: [Client] {
+        let sorted = store.clients.sorted {
+            $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+        }
+        guard !trimmedQuery.isEmpty else { return sorted }
+
+        let cleanedInstaQuery = trimmedQuery.lowercased().replacingOccurrences(of: "@", with: "")
+        let digitQuery = store.normalizePhone(trimmedQuery)
+
+        return sorted.filter { client in
+            if client.name.localizedCaseInsensitiveContains(trimmedQuery) {
+                return true
+            }
+            if !client.phone.isEmpty {
+                if client.phone.localizedCaseInsensitiveContains(trimmedQuery) {
+                    return true
+                }
+                if !digitQuery.isEmpty && store.normalizePhone(client.phone).contains(digitQuery) {
+                    return true
+                }
+            }
+            if !cleanedInstaQuery.isEmpty && client.instagram.lowercased().contains(cleanedInstaQuery) {
+                return true
+            }
+            return false
+        }
+    }
+
+    private var newClientButtonTitle: String {
+        if trimmedQuery.isEmpty {
+            return "+ Нова клієнтка..."
+        } else if queryLooksLikePhone {
+            return "+ Нова клієнтка (\(trimmedQuery))"
+        } else {
+            return "+ Нова клієнтка «\(trimmedQuery)»"
+        }
+    }
+
+    private func subtitle(for client: Client) -> String {
+        var parts: [String] = []
+        if !client.phone.isEmpty { parts.append(client.phone) }
+        if !client.instagram.isEmpty { parts.append("@\(client.instagram)") }
+        return parts.joined(separator: " • ")
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Button {
+                        if queryLooksLikePhone {
+                            onCreateNew("", trimmedQuery)
+                        } else {
+                            onCreateNew(trimmedQuery, "")
+                        }
+                        dismiss()
+                    } label: {
+                        HStack(spacing: 12) {
+                            ZStack {
+                                Circle()
+                                    .fill(Color.appAccentPinkSoft)
+                                    .frame(width: 36, height: 36)
+                                Image(systemName: "person.badge.plus")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundColor(.appAccentPink)
+                            }
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(newClientButtonTitle)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundColor(.appAccentPink)
+                                if !trimmedQuery.isEmpty {
+                                    Text(queryLooksLikePhone
+                                         ? "Додати новий контакт із цим номером"
+                                         : "Створити запис із цим ім'ям")
+                                        .font(.caption2)
+                                        .foregroundColor(.appTextSecondary)
+                                }
+                            }
+                            Spacer()
+                        }
+                        .padding(.vertical, 2)
+                    }
+                }
+
+                Section {
+                    if filteredClients.isEmpty {
+                        VStack(spacing: 8) {
+                            Image(systemName: "magnifyingglass")
+                                .font(.system(size: 24))
+                                .foregroundColor(.appAccentPink.opacity(0.6))
+                            Text(trimmedQuery.isEmpty
+                                 ? "Список клієнток порожній"
+                                 : "Нікого не знайдено за «\(trimmedQuery)»")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundColor(.appTextPrimary)
+                                .multilineTextAlignment(.center)
+                            Text("Натисніть кнопку вище, щоб швидко створити нову клієнтку.")
+                                .font(.caption)
+                                .foregroundColor(.appTextSecondary)
+                                .multilineTextAlignment(.center)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 20)
+                        .listRowBackground(Color.white)
+                    } else {
+                        ForEach(Array(filteredClients.enumerated()), id: \.element.id) { idx, client in
+                            let isSelected = selectedClientId == client.id
+                            let detail = subtitle(for: client)
+                            Button {
+                                onSelect(client)
+                                dismiss()
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Circle()
+                                        .fill(Color.avatarPalette[idx % Color.avatarPalette.count])
+                                        .frame(width: 36, height: 36)
+                                        .overlay(
+                                            Text(client.initials)
+                                                .font(.caption.weight(.bold))
+                                                .foregroundColor(.appTextPrimary)
+                                        )
+
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(client.name)
+                                            .font(.subheadline.weight(isSelected ? .bold : .medium))
+                                            .foregroundColor(.appTextPrimary)
+                                        if !detail.isEmpty {
+                                            Text(detail)
+                                                .font(.caption)
+                                                .foregroundColor(.appTextSecondary)
+                                                .lineLimit(1)
+                                        }
+                                    }
+
+                                    Spacer()
+
+                                    if isSelected {
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .foregroundColor(.appAccentPink)
+                                    }
+                                }
+                                .padding(.vertical, 2)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                } header: {
+                    if !filteredClients.isEmpty {
+                        Text(trimmedQuery.isEmpty
+                             ? "Усі клієнтки (\(filteredClients.count))"
+                             : "Знайдено (\(filteredClients.count))")
+                    }
+                }
+            }
+            .listStyle(.insetGrouped)
+            .navigationTitle("Вибір клієнтки")
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(
+                text: $searchText,
+                placement: .navigationBarDrawer(displayMode: .always),
+                prompt: "Ім'я, телефон або @instagram"
+            )
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Закрити") { dismiss() }
+                }
+            }
+        }
+        .tint(.appAccentPink)
+        .preferredColorScheme(.light)
     }
 }

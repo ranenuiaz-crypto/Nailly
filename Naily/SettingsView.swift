@@ -19,9 +19,104 @@ struct SettingsView: View {
     @State private var shareURL: URL? = nil
     @State private var showResetConfirm = false
 
+    private var templateVariables: [String] {
+        ["{ім'я}", "{дата}", "{час}", "{послуга}", "{ціна}", "{адреса}"]
+    }
+
+    private var studioInitials: String {
+        let name = store.masterName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if name.isEmpty { return "NS" }
+        let parts = name.split(whereSeparator: { $0 == " " || $0 == "_" || $0 == "-" }).prefix(2)
+        let chars = parts.compactMap { $0.first }.map { String($0).uppercased() }
+        return chars.isEmpty ? "N" : chars.joined()
+    }
+
+    private func statPill(value: String, label: String) -> some View {
+        VStack(spacing: 2) {
+            Text(value)
+                .font(.subheadline.weight(.bold))
+                .foregroundColor(.appTextPrimary)
+            Text(label)
+                .font(.caption2)
+                .foregroundColor(.appTextSecondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.9)))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.cardBorder, lineWidth: 1))
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
+                // Personal Account Hero Card
+                VStack(spacing: 12) {
+                    HStack(spacing: 12) {
+                        ZStack {
+                            Circle()
+                                .fill(
+                                    LinearGradient(
+                                        colors: [Color.appAccentPink, Color.appAccentGold],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
+                                )
+                                .frame(width: 54, height: 54)
+                            Text(studioInitials)
+                                .font(.system(size: 20, weight: .bold, design: .serif))
+                                .foregroundColor(.white)
+                        }
+
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("ОСОБИСТИЙ КАБІНЕТ")
+                                .font(.caption2.weight(.bold))
+                                .foregroundColor(.appAccentGoldText)
+                            Text(store.masterName.isEmpty ? "Nailly Studio" : store.masterName)
+                                .font(.headline.weight(.bold))
+                                .foregroundColor(.appTextPrimary)
+                                .lineLimit(1)
+                            if !store.masterInstagram.isEmpty {
+                                Button {
+                                    store.openInstagram(username: store.masterInstagram)
+                                } label: {
+                                    Label("@\(store.masterInstagram)", systemImage: "camera")
+                                        .font(.caption.weight(.medium))
+                                        .foregroundColor(.appAccentPink)
+                                }
+                            } else if !store.masterAddress.isEmpty {
+                                Label(store.masterAddress, systemImage: "mappin.and.ellipse")
+                                    .font(.caption)
+                                    .foregroundColor(.appTextSecondary)
+                                    .lineLimit(1)
+                            }
+                        }
+
+                        Spacer()
+                    }
+
+                    if !store.masterAddress.isEmpty && !store.masterInstagram.isEmpty {
+                        HStack(spacing: 6) {
+                            Image(systemName: "mappin.and.ellipse")
+                                .font(.caption)
+                                .foregroundColor(.appAccentGoldText)
+                            Text(store.masterAddress)
+                                .font(.caption)
+                                .foregroundColor(.appTextSecondary)
+                                .lineLimit(1)
+                            Spacer()
+                        }
+                    }
+
+                    HStack(spacing: 8) {
+                        statPill(value: "\(store.clients.count)", label: "Клієнти")
+                        statPill(value: "\(store.appointments.filter { $0.status != .cancelled }.count)", label: "Записи")
+                        statPill(value: "\(store.services.count)", label: "Послуги")
+                    }
+                }
+                .padding(14)
+                .appCard(isGold: true, cornerRadius: 20)
+                .padding(.horizontal, 16)
+
                 // Theme selector
                 VStack(alignment: .leading, spacing: 10) {
                     Label("Тема оформлення", systemImage: "paintpalette")
@@ -117,9 +212,22 @@ struct SettingsView: View {
                         .background(RoundedRectangle(cornerRadius: 12).fill(Color.appBackground))
                         .foregroundColor(.appTextPrimary)
 
-                    Text("Змінні: {ім'я}, {дата}, {час}, {послуга}, {ціна}, {адреса}")
-                        .font(.caption2)
-                        .foregroundColor(.appTextSecondary)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(templateVariables, id: \.self) { variable in
+                                Button {
+                                    reminderTemplate += (reminderTemplate.isEmpty || reminderTemplate.hasSuffix(" ") ? "" : " ") + variable
+                                } label: {
+                                    Text(variable)
+                                        .font(.caption2.weight(.semibold))
+                                        .foregroundColor(.appAccentPink)
+                                        .padding(.horizontal, 9)
+                                        .padding(.vertical, 5)
+                                        .background(Capsule().fill(Color.appAccentPinkSoft))
+                                }
+                            }
+                        }
+                    }
 
                     HStack(spacing: 10) {
                         Button("Зберегти шаблон") {
@@ -248,11 +356,11 @@ struct SettingsView: View {
                         } label: {
                             Label("Тест сповіщення", systemImage: "bell.badge")
                                 .font(.caption.weight(.semibold))
-                                .foregroundColor(.appAccentGold)
+                                .foregroundColor(.appAccentGoldText)
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 10)
                                 .background(Capsule().fill(Color.white))
-                                .overlay(Capsule().stroke(Color.appAccentGold.opacity(0.6), lineWidth: 1))
+                                .overlay(Capsule().stroke(Color.appAccentGold.opacity(0.65), lineWidth: 1))
                         }
                     }
 
@@ -327,6 +435,11 @@ struct SettingsView: View {
                 .padding(14)
                 .appCard()
                 .padding(.horizontal, 16)
+
+                Text("Nailly • iOS v1.0")
+                    .font(.caption2)
+                    .foregroundColor(.appTextSecondary.opacity(0.8))
+                    .padding(.top, 4)
             }
             .padding(.vertical, 14)
         }
@@ -439,7 +552,11 @@ struct ServiceEditorSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Зберегти") {
-                        let price = Double(priceText.replacingOccurrences(of: ",", with: ".")) ?? 0
+                        let price = Double(
+                            priceText
+                                .replacingOccurrences(of: " ", with: "")
+                                .replacingOccurrences(of: ",", with: ".")
+                        ) ?? 0
                         if let existing = existing {
                             store.updateService(Service(id: existing.id, name: name, price: price, durationMinutes: durationMinutes))
                         } else {

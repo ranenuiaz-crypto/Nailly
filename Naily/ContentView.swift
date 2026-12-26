@@ -11,6 +11,9 @@ struct ContentView: View {
         appearance.configureWithOpaqueBackground()
         appearance.backgroundColor = UIColor.white
         appearance.shadowColor = UIColor(red: 241/255, green: 228/255, blue: 232/255, alpha: 1.0)
+        let muted = UIColor(red: 100/255, green: 91/255, blue: 97/255, alpha: 1.0)
+        appearance.stackedLayoutAppearance.normal.iconColor = muted
+        appearance.stackedLayoutAppearance.normal.titleTextAttributes = [.foregroundColor: muted]
         UITabBar.appearance().standardAppearance = appearance
         if #available(iOS 15.0, *) {
             UITabBar.appearance().scrollEdgeAppearance = appearance
@@ -100,8 +103,8 @@ struct NaillyHeaderView: View {
                     .lineLimit(1)
                 if !store.masterInstagram.isEmpty {
                     Text("@\(store.masterInstagram)")
-                        .font(.caption)
-                        .foregroundColor(.appAccentGold)
+                        .font(.caption.weight(.medium))
+                        .foregroundColor(.appAccentGoldText)
                         .lineLimit(1)
                 }
             }
@@ -113,10 +116,10 @@ struct NaillyHeaderView: View {
                     Circle()
                         .fill(Color.appAccentGoldSoft)
                         .frame(width: 38, height: 38)
-                        .overlay(Circle().stroke(Color.appAccentGold.opacity(0.55), lineWidth: 1))
+                        .overlay(Circle().stroke(Color.appAccentGold.opacity(0.6), lineWidth: 1))
                     Image(systemName: "bell")
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundColor(.appAccentGold)
+                        .foregroundColor(.appAccentGoldText)
                 }
             }
 

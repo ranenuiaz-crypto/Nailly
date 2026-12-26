@@ -21,12 +21,16 @@ struct ClientsView: View {
     }
 
     private var filteredClients: [Client] {
-        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let q = trimmed.lowercased()
+        let digitQ = store.normalizePhone(trimmed)
+        let instaQ = q.replacingOccurrences(of: "@", with: "")
         let searched = q.isEmpty ? baseList : baseList.filter { c in
-            c.name.lowercased().contains(q)
-                || c.phone.lowercased().contains(q)
-                || c.instagram.lowercased().contains(q)
-                || c.note.lowercased().contains(q)
+            c.name.localizedCaseInsensitiveContains(trimmed)
+                || c.phone.localizedCaseInsensitiveContains(trimmed)
+                || (!digitQ.isEmpty && store.normalizePhone(c.phone).contains(digitQ))
+                || (!instaQ.isEmpty && c.instagram.lowercased().contains(instaQ))
+                || c.note.localizedCaseInsensitiveContains(trimmed)
         }
         switch sortMode {
         case "За сумою":
@@ -127,16 +131,20 @@ struct ClientsView: View {
 
                 // Client Cards
                 if filteredClients.isEmpty {
+                    let isSearching = !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                     VStack(spacing: 8) {
-                        Image(systemName: "person.2.slash")
+                        Image(systemName: isSearching ? "magnifyingglass" : "person.2.slash")
                             .font(.system(size: 28))
-                            .foregroundColor(.appAccentPink.opacity(0.6))
-                        Text("Клієнток ще немає")
+                            .foregroundColor(.appAccentPink.opacity(0.65))
+                        Text(isSearching ? "Нікого не знайдено" : "Клієнток ще немає")
                             .font(.headline)
                             .foregroundColor(.appTextPrimary)
-                        Text("Натисніть «+ Клієнт» або «З контактів iPhone».")
+                        Text(isSearching
+                             ? "Спробуйте інше ім'я, номер або @instagram."
+                             : "Натисніть «+ Клієнт» або «З контактів iPhone».")
                             .font(.caption)
                             .foregroundColor(.appTextSecondary)
+                            .multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(32)
@@ -244,59 +252,61 @@ struct ClientCardRow: View {
             .contentShape(Rectangle())
             .onTapGesture { onTapEdit() }
 
-            HStack(spacing: 8) {
-                Button(action: onTapBook) {
-                    Label("Записати", systemImage: "calendar.badge.plus")
-                        .font(.caption.weight(.semibold))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
-                        .background(Capsule().fill(Color.appAccentPink))
-                }
-
-                if !client.instagram.isEmpty {
-                    Button {
-                        store.openInstagram(username: client.instagram)
-                    } label: {
-                        Label("Insta", systemImage: "camera")
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    Button(action: onTapBook) {
+                        Label("Записати", systemImage: "calendar.badge.plus")
                             .font(.caption.weight(.semibold))
-                            .foregroundColor(.appAccentPink)
-                            .padding(.horizontal, 11)
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 12)
                             .padding(.vertical, 7)
-                            .background(Capsule().fill(Color.appAccentPinkSoft))
+                            .background(Capsule().fill(Color.appAccentPink))
                     }
-                }
 
-                if !client.phone.isEmpty {
-                    Button {
-                        store.openViber(phone: client.phone)
-                    } label: {
-                        Label("Viber", systemImage: "bubble.left")
-                            .font(.caption.weight(.semibold))
-                            .foregroundColor(Color.purple)
-                            .padding(.horizontal, 11)
-                            .padding(.vertical, 7)
-                            .background(Capsule().fill(Color.purple.opacity(0.1)))
+                    if !client.instagram.isEmpty {
+                        Button {
+                            store.openInstagram(username: client.instagram)
+                        } label: {
+                            Label("Insta", systemImage: "camera")
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(.appAccentPink)
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 7)
+                                .background(Capsule().fill(Color.appAccentPinkSoft))
+                        }
                     }
-                    Button {
-                        store.callClient(phone: client.phone)
-                    } label: {
-                        Image(systemName: "phone")
+
+                    if !client.phone.isEmpty {
+                        Button {
+                            store.openViber(phone: client.phone)
+                        } label: {
+                            Label("Viber", systemImage: "bubble.left")
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(Color.purple)
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 7)
+                                .background(Capsule().fill(Color.purple.opacity(0.1)))
+                        }
+                        Button {
+                            store.callClient(phone: client.phone)
+                        } label: {
+                            Image(systemName: "phone")
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(.appGreen)
+                                .padding(7)
+                                .background(Circle().fill(Color.appGreen.opacity(0.12)))
+                        }
+                    }
+
+                    Button(action: onTapEdit) {
+                        Image(systemName: "pencil")
                             .font(.caption.weight(.semibold))
-                            .foregroundColor(.appGreen)
+                            .foregroundColor(.appTextSecondary)
                             .padding(7)
-                            .background(Circle().fill(Color.appGreen.opacity(0.12)))
+                            .background(Circle().fill(Color.appBackground))
                     }
                 }
-
-                Spacer()
-
-                Button(action: onTapEdit) {
-                    Image(systemName: "pencil")
-                        .font(.caption)
-                        .foregroundColor(.appTextSecondary)
-                        .padding(7)
-                }
+                .padding(.vertical, 1)
             }
         }
         .padding(14)

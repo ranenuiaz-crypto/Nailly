@@ -55,6 +55,17 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
         }
     }
 
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        DispatchQueue.main.async {
+            UIApplication.shared.applicationIconBadgeNumber = 0
+        }
+        completionHandler()
+    }
+
     func scheduleReminder(
         for appointment: Appointment,
         clientName: String,
@@ -208,7 +219,7 @@ final class NaillyStore: ObservableObject {
             rescheduleAllNotifications()
         }
     }
-    @Published var reminderMinutes: Int = 30 {
+    @Published var reminderMinutes: Int = 15 {
         didSet {
             UserDefaults.standard.set(reminderMinutes, forKey: "reminder_minutes")
             rescheduleAllNotifications()
@@ -244,7 +255,7 @@ final class NaillyStore: ObservableObject {
             self.enableSound = true
         }
         let savedMinutes = UserDefaults.standard.integer(forKey: "reminder_minutes")
-        self.reminderMinutes = savedMinutes == 0 ? 30 : savedMinutes
+        self.reminderMinutes = savedMinutes == 0 ? 15 : savedMinutes
         let savedSound = UserDefaults.standard.integer(forKey: "selected_sound_id")
         self.selectedSoundId = savedSound == 0 ? 1007 : savedSound
 
@@ -481,6 +492,26 @@ final class NaillyStore: ObservableObject {
     }
 
     // MARK: - Appointments
+    func conflictingAppointment(
+        for start: Date,
+        durationMinutes: Int,
+        excluding appointmentId: UUID? = nil
+    ) -> Appointment? {
+        let cal = Calendar.current
+        let end = start.addingTimeInterval(TimeInterval(max(durationMinutes, 1) * 60))
+        return appointments
+            .filter { app in
+                if let excludeId = appointmentId, app.id == excludeId { return false }
+                guard app.status != .cancelled else { return false }
+                guard cal.isDate(app.date, inSameDayAs: start) else { return false }
+                let existingStart = app.date
+                let existingEnd = existingStart.addingTimeInterval(TimeInterval(max(app.durationMinutes, 1) * 60))
+                return start < existingEnd && end > existingStart
+            }
+            .sorted { $0.date < $1.date }
+            .first
+    }
+
     func addAppointment(_ appointment: Appointment) {
         appointments.append(appointment)
         appointments.sort { $0.date < $1.date }
@@ -613,11 +644,14 @@ final class NaillyStore: ObservableObject {
             showToast("Instagram не вказано")
             return
         }
-        let encoded = cleaned.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? cleaned
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "._"))
+        let encoded = cleaned.addingPercentEncoding(withAllowedCharacters: allowed) ?? cleaned
         if let appURL = URL(string: "instagram://user?username=\(encoded)") {
             UIApplication.shared.open(appURL, options: [:]) { success in
                 if !success, let webURL = URL(string: "https://instagram.com/\(encoded)") {
-                    UIApplication.shared.open(webURL)
+                    DispatchQueue.main.async {
+                        UIApplication.shared.open(webURL)
+                    }
                 }
             }
         } else if let webURL = URL(string: "https://instagram.com/\(encoded)") {
@@ -643,6 +677,11 @@ final class NaillyStore: ObservableObject {
             .replacingOccurrences(of: "{адреса}", with: masterAddress.isEmpty ? masterName : masterAddress)
     }
 
+    func copyReminderText(for appointment: Appointment) {
+        UIPasteboard.general.string = formattedReminder(for: appointment)
+        showToast("Текст нагадування скопійовано")
+    }
+
     func copyReminderAndOpenInstagram(for appointment: Appointment) {
         let text = formattedReminder(for: appointment)
         UIPasteboard.general.string = text
@@ -654,13 +693,55 @@ final class NaillyStore: ObservableObject {
         }
     }
 
+    func copyReminderAndOpenViber(for appointment: Appointment) {
+        UIPasteboard.general.string = formattedReminder(for: appointment)
+        if let phone = client(for: appointment.clientId)?.phone, !normalizePhone(phone).isEmpty {
+            showToast("Текст скопійовано — відкриваю Viber")
+            openViber(phone: phone)
+        } else {
+            showToast("Телефон не вказано — текст скопійовано")
+        }
+    }
+
     func openViber(phone: String) {
         let digits = normalizePhone(phone)
-        guard !digits.isEmpty else { return }
+        guard !digits.isEmpty else {
+            showToast("Номер телефону не вказано")
+            return
+        }
         let formatted = digits.hasPrefix("380") ? "+\(digits)" : (digits.hasPrefix("0") ? "+38\(digits)" : "+\(digits)")
-        let encoded = formatted.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? formatted
-        if let url = URL(string: "viber://chat?number=\(encoded)") {
-            UIApplication.shared.open(url)
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "+"))
+        let encoded = formatted.addingPercentEncoding(withAllowedCharacters: allowed) ?? formatted
+        guard let url = URL(string: "viber://chat?number=\(encoded)") else { return }
+        UIApplication.shared.open(url, options: [:]) { [weak self] success in
+            if !success {
+                self?.showToast("Viber не встановлено на iPhone")
+            }
+        }
+    }
+
+    func openSMS(for appointment: Appointment) {
+        guard let phone = client(for: appointment.clientId)?.phone else {
+            showToast("Номер телефону не вказано")
+            return
+        }
+        let digits = phone.filter { $0.isNumber || $0 == "+" }
+        guard !digits.isEmpty else {
+            showToast("Номер телефону не вказано")
+            return
+        }
+        let body = formattedReminder(for: appointment)
+        UIPasteboard.general.string = body
+        let allowed = CharacterSet.urlQueryAllowed.subtracting(CharacterSet(charactersIn: "&+=#"))
+        let encodedBody = body.addingPercentEncoding(withAllowedCharacters: allowed) ?? ""
+        if let url = URL(string: "sms:\(digits)&body=\(encodedBody)") {
+            UIApplication.shared.open(url, options: [:]) { [weak self] success in
+                if !success {
+                    self?.showToast("SMS недоступні — текст скопійовано")
+                }
+            }
+        } else if let fallback = URL(string: "sms:\(digits)") {
+            UIApplication.shared.open(fallback)
         }
     }
 

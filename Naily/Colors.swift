@@ -31,11 +31,11 @@ enum AppTheme: String, CaseIterable, Identifiable {
 
     var accent: Color {
         switch self {
-        case .roseGold:      return Color(red: 216/255, green: 90/255, blue: 139/255)  // #D85A8B
-        case .nudeChampagne: return Color(red: 186/255, green: 134/255, blue: 108/255) // #BA866C
-        case .lavender:      return Color(red: 146/255, green: 112/255, blue: 196/255) // #9270C4
-        case .peach:         return Color(red: 224/255, green: 122/255, blue: 95/255)  // #E07A5F
-        case .sage:          return Color(red: 95/255, green: 148/255, blue: 122/255)  // #5F947A
+        case .roseGold:      return Color(red: 201/255, green: 75/255, blue: 124/255)  // #C94B7C
+        case .nudeChampagne: return Color(red: 164/255, green: 108/255, blue: 82/255)  // #A46C52
+        case .lavender:      return Color(red: 125/255, green: 90/255, blue: 176/255)  // #7D5AB0
+        case .peach:         return Color(red: 201/255, green: 94/255, blue: 66/255)   // #C95E42
+        case .sage:          return Color(red: 73/255, green: 126/255, blue: 101/255)  // #497E65
         }
     }
 
@@ -56,6 +56,16 @@ enum AppTheme: String, CaseIterable, Identifiable {
         case .lavender:      return Color(red: 178/255, green: 148/255, blue: 198/255)
         case .peach:         return Color(red: 214/255, green: 164/255, blue: 92/255)
         case .sage:          return Color(red: 196/255, green: 166/255, blue: 94/255)
+        }
+    }
+
+    var goldText: Color {
+        switch self {
+        case .roseGold:      return Color(red: 143/255, green: 106/255, blue: 30/255) // #8F6A1E
+        case .nudeChampagne: return Color(red: 138/255, green: 99/255, blue: 41/255)
+        case .lavender:      return Color(red: 122/255, green: 87/255, blue: 153/255)
+        case .peach:         return Color(red: 150/255, green: 102/255, blue: 34/255)
+        case .sage:          return Color(red: 128/255, green: 99/255, blue: 34/255)
         }
     }
 
@@ -98,13 +108,14 @@ final class ThemeManager: ObservableObject {
 extension Color {
     static var appBackground: Color { ThemeManager.shared.current.background }
     static let appTextPrimary = Color(red: 31/255, green: 26/255, blue: 29/255)        // #1F1A1D
-    static let appTextSecondary = Color(red: 110/255, green: 101/255, blue: 107/255)   // #6E656B
+    static let appTextSecondary = Color(red: 100/255, green: 91/255, blue: 97/255)    // #645B61 (stronger AA+ contrast)
     static var appAccentPink: Color { ThemeManager.shared.current.accent }
     static var appAccentPinkSoft: Color { ThemeManager.shared.current.accentSoft }
     static var appAccentGold: Color { ThemeManager.shared.current.gold }
+    static var appAccentGoldText: Color { ThemeManager.shared.current.goldText }
     static var appAccentGoldSoft: Color { ThemeManager.shared.current.goldSoft }
-    static let appGreen = Color(red: 31/255, green: 157/255, blue: 104/255)            // #1F9D68
-    static let appOchre = Color(red: 224/255, green: 184/255, blue: 90/255)            // #E0B85A
+    static let appGreen = Color(red: 27/255, green: 139/255, blue: 92/255)            // #1B8B5C (stronger AA contrast)
+    static let appOchre = Color(red: 216/255, green: 170/255, blue: 72/255)           // #D8AA48
     static var cardBorder: Color { ThemeManager.shared.current.cardBorder }
 
     static let avatarPalette: [Color] = [
@@ -123,14 +134,14 @@ struct AppCardStyle: ViewModifier {
     func body(content: Content) -> some View {
         content
             .background(
-                RoundedRectangle(cornerRadius: cornerRadius)
-                    .fill(isGold ? Color.appAccentGoldSoft.opacity(0.75) : Color.white)
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(isGold ? Color.appAccentGoldSoft.opacity(0.85) : Color.white)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius)
-                    .stroke(isGold ? Color.appAccentGold.opacity(0.85) : Color.cardBorder, lineWidth: isGold ? 1.5 : 1)
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .stroke(isGold ? Color.appAccentGold.opacity(0.75) : Color.cardBorder, lineWidth: isGold ? 1.4 : 1)
             )
-            .shadow(color: Color.black.opacity(0.03), radius: 8, x: 0, y: 3)
+            .shadow(color: Color.black.opacity(0.045), radius: 10, x: 0, y: 4)
     }
 }
 

@@ -101,7 +101,7 @@ struct IncomeView: View {
                         title: "ОЧІКУЄТЬСЯ",
                         value: expectedTotal.uahString,
                         sub: "\(scheduledApps.count) запланованих",
-                        color: .appAccentGold
+                        color: .appAccentGoldText
                     )
                     KPICard(
                         title: "ЧИСТИЙ ПРИБУТОК",
@@ -365,7 +365,7 @@ struct KPICard: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.caption2.weight(.semibold))
-                .foregroundColor(isGold ? .appAccentGold : .appTextSecondary)
+                .foregroundColor(isGold ? .appAccentGoldText : .appTextSecondary)
             Text(value)
                 .font(.title3.weight(.bold))
                 .foregroundColor(color)
@@ -403,7 +403,11 @@ struct AddExpenseSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Додати") {
-                        let amount = Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0
+                        let amount = Double(
+                            amountText
+                                .replacingOccurrences(of: " ", with: "")
+                                .replacingOccurrences(of: ",", with: ".")
+                        ) ?? 0
                         store.addExpense(title: title, amount: amount, date: date)
                         dismiss()
                     }

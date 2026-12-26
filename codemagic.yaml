@@ -5,6 +5,14 @@ workflows:
     instance_type: mac_mini_m2
     environment:
       xcode: latest
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: 'main'
+          include: true
+          source: true
+      cancel_previous_builds: true
     scripts:
       - name: Build Naily (.app without code signing)
         script: |

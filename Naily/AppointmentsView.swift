@@ -251,9 +251,14 @@ struct AppointmentsView: View {
                     )
                     .padding(.horizontal, 16)
                 } else {
+                    let conflictingIds = getConflictingIds()
                     VStack(spacing: 12) {
                         ForEach(dayAppointments) { app in
-                            AppointmentCardView(store: store, appointment: app) {
+                            AppointmentCardView(
+                                store: store,
+                                appointment: app,
+                                isConflicting: conflictingIds.contains(app.id)
+                            ) {
                                 editingAppointment = app
                             }
                         }
@@ -287,6 +292,25 @@ struct AppointmentsView: View {
     }
 
     private func weekdayShort(for date: Date) -> String {
+
+    private func getConflictingIds() -> Set<UUID> {
+        let active = dayAppointments.filter { $0.status != .cancelled }
+        var conflicting = Set<UUID>()
+        for i in 0..<active.count {
+            for j in i+1..<active.count {
+                let a = active[i]
+                let b = active[j]
+                let aEnd = a.date.addingTimeInterval(TimeInterval(a.durationMinutes * 60))
+                let bEnd = b.date.addingTimeInterval(TimeInterval(b.durationMinutes * 60))
+                if a.date < bEnd && b.date < aEnd {
+                    conflicting.insert(a.id)
+                    conflicting.insert(b.id)
+                }
+            }
+        }
+        return conflicting
+    }
+
         let df = DateFormatter()
         df.locale = ukLocale
         df.dateFormat = "EE"
@@ -297,6 +321,7 @@ struct AppointmentsView: View {
 struct AppointmentCardView: View {
     @ObservedObject var store: NaillyStore
     let appointment: Appointment
+    var isConflicting: Bool = false
     var onEdit: () -> Void = {}
 
     private var timeRangeString: String {
@@ -376,6 +401,15 @@ struct AppointmentCardView: View {
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3.5)
                             .background(Capsule().fill(accentBarColor.opacity(0.13)))
+
+                        if isConflicting {
+                            Text("Накладка часу")
+                                .font(.caption2.weight(.bold))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3.5)
+                                .background(Capsule().fill(Color.red))
+                        }
                     }
 
                     Text(clientName)
@@ -539,6 +573,10 @@ struct AppointmentCardView: View {
         }
         .padding(14)
         .appCard(cornerRadius: 20)
+        .overlay(
+            RoundedRectangle(cornerRadius: 20)
+                .stroke(Color.red, lineWidth: isConflicting ? 2 : 0)
+        )
         .opacity(appointment.status == .cancelled ? 0.85 : 1.0)
     }
 }
@@ -612,7 +650,6 @@ struct AddAppointmentSheet: View {
     }
 
     private var canSave: Bool {
-        guard overlappingAppointment == nil else { return false }
         if selectedClient != nil {
             return true
         }
@@ -845,12 +882,9 @@ struct AddAppointmentSheet: View {
                                 .foregroundColor(.red)
                                 .padding(.top, 2)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Накладка часу! Збереження заблоковано.")
+                                Text("Накладка часу! Перетин із записом: \(conflictName) (\(conflictRange)) — збереження дозволено")
                                     .font(.caption.weight(.bold))
                                     .foregroundColor(.red)
-                                Text("Перетин із записом: \(conflictName) (\(conflictRange))")
-                                    .font(.caption)
-                                    .foregroundColor(.red.opacity(0.9))
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                         }

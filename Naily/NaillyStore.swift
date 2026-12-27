@@ -45,14 +45,7 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
-        let enableSound = UserDefaults.standard.object(forKey: "enable_sound") == nil
-            ? true
-            : UserDefaults.standard.bool(forKey: "enable_sound")
-        if enableSound {
-            completionHandler([.banner, .list, .sound, .badge])
-        } else {
-            completionHandler([.banner, .list, .badge])
-        }
+        completionHandler([.banner, .list, .sound, .badge])
     }
 
     func userNotificationCenter(
@@ -123,7 +116,7 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
         let content = UNMutableNotificationContent()
         content.title = "Нагадування про запис"
         content.body = "\(clientName) о \(timeStr) — \(appointment.service) (через \(minutesBefore) хв)"
-        content.sound = enableSound ? .default : nil
+        content.sound = .default
         content.badge = 1
 
         let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: fireDate)
@@ -178,7 +171,7 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
             content.body = enableSound
                 ? "Звукове нагадування працює коректно ✨"
                 : "Сповіщення працює (звук вимкнено в налаштуваннях)."
-            content.sound = enableSound ? .default : nil
+            content.sound = .default
             content.badge = 1
 
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
@@ -319,6 +312,10 @@ final class NaillyStore: ObservableObject {
     func testSound() {
         let generator = UIImpactFeedbackGenerator(style: .medium)
         generator.impactOccurred()
+        
+        // Відтворюємо звук негайно
+        AudioServicesPlaySystemSound(SystemSoundID(selectedSoundId))
+        
         NotificationManager.shared.scheduleTestNotification(enableSound: enableSound) { [weak self] success in
             if success {
                 self?.showToast("Тест сповіщення надіслано")

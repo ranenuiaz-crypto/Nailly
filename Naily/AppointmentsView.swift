@@ -291,8 +291,6 @@ struct AppointmentsView: View {
         }
     }
 
-    private func weekdayShort(for date: Date) -> String {
-
     private func getConflictingIds() -> Set<UUID> {
         let active = dayAppointments.filter { $0.status != .cancelled }
         var conflicting = Set<UUID>()
@@ -310,6 +308,9 @@ struct AppointmentsView: View {
         }
         return conflicting
     }
+
+    private func weekdayShort(for date: Date) -> String {
+
 
         let df = DateFormatter()
         df.locale = ukLocale

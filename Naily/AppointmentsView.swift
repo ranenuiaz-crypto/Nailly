@@ -952,10 +952,6 @@ struct AddAppointmentSheet: View {
     }
 
     private func save() {
-        guard overlappingAppointment == nil else {
-            store.showToast("Є накладка часу — оберіть інший час")
-            return
-        }
 
         var clientId = selectedClient?.id
         if clientId == nil {

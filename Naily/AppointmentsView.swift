@@ -272,7 +272,7 @@ struct AppointmentsView: View {
         .background(Color.appBackground.ignoresSafeArea())
         .sheet(isPresented: $showDatePicker) {
             NavigationView {
-                DatePicker("Оберіть дату", selection: $selectedDate, displayedComponents: .date).onChange(of: selectedDate) { store.selectedDate = $0 }
+                DatePicker("Оберіть дату", selection: $selectedDate, displayedComponents: .date).environment(\.locale, Locale(identifier: \"uk_UA\")).tint(ThemeManager.shared.current.accent).onChange(of: selectedDate) { store.selectedDate = $0 }
                     .datePickerStyle(.graphical)
                     .accentColor(.appAccentPink)
                     .padding()
@@ -863,7 +863,7 @@ struct AddAppointmentSheet: View {
                 }
 
                 Section("Дата та оплата") {
-                    DatePicker("Дата і час", selection: $date)
+                    DatePicker("Дата і час", selection: $date).environment(\.locale, Locale(identifier: \"uk_UA\")).tint(ThemeManager.shared.current.accent)
 
                     HStack {
                         Text("Закінчення візиту")

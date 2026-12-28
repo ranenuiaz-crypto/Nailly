@@ -129,6 +129,7 @@ struct AppointmentsView: View {
 
                             Button {
                                 selectedDate = day
+                                store.selectedDate = day
                             } label: {
                                 VStack(spacing: 4) {
                                     Text(dayShort)
@@ -271,7 +272,7 @@ struct AppointmentsView: View {
         .background(Color.appBackground.ignoresSafeArea())
         .sheet(isPresented: $showDatePicker) {
             NavigationView {
-                DatePicker("Оберіть дату", selection: $selectedDate, displayedComponents: .date)
+                DatePicker("Оберіть дату", selection: $selectedDate, displayedComponents: .date).onChange(of: selectedDate) { store.selectedDate = $0 }
                     .datePickerStyle(.graphical)
                     .accentColor(.appAccentPink)
                     .padding()

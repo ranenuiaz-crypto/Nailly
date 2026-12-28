@@ -68,8 +68,9 @@ struct ContentView: View {
             }
         }
         .preferredColorScheme(.light)
+            .environment(\.locale, Locale(identifier: "uk_UA"))
         .sheet(isPresented: $showNewAppointmentSheet) {
-            AddAppointmentSheet(store: store, defaultDate: Date())
+            AddAppointmentSheet(store: store, defaultDate: store.selectedDate)
         }
     }
 }

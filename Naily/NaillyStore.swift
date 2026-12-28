@@ -197,6 +197,7 @@ final class NaillyStore: ObservableObject {
     static let defaultReminderTemplate = "Привіт, {ім'я} ✨ Нагадую про запис на {дата} о {час} ({послуга}, {ціна}). Адреса: {адреса}. Якщо плани зміняться — напиши, будь ласка 💕 До зустрічі!"
 
     @Published var clients: [Client] = [] { didSet { save(clients, key: "nailly_clients") } }
+    @Published var selectedDate: Date = Date()
     @Published var appointments: [Appointment] = [] { didSet { save(appointments, key: "nailly_appointments") } }
     @Published var expenses: [Expense] = [] { didSet { save(expenses, key: "nailly_expenses") } }
     @Published var services: [Service] = [] { didSet { save(services, key: "nailly_services") } }

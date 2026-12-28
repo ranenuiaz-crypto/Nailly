@@ -67,7 +67,7 @@ struct ContentView: View {
                     .zIndex(100)
             }
         }
-        .preferredColorScheme(themeManager.current.colorScheme).environment(\.locale, Locale(identifier: "uk_UA")).tint(themeManager.current.accent)
+        .preferredColorScheme(.light).environment(\.locale, Locale(identifier: "uk_UA")).tint(themeManager.current.accent)
             .environment(\.locale, Locale(identifier: "uk_UA"))
         .sheet(isPresented: $showNewAppointmentSheet) {
             AddAppointmentSheet(store: store, defaultDate: store.selectedDate)

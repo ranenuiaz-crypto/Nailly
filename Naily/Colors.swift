@@ -6,8 +6,10 @@ enum AppTheme: String, CaseIterable, Identifiable {
     case lavender
     case peach
     case sage
+    case burgundy
 
     var id: String { rawValue }
+    var colorScheme: ColorScheme { self == .burgundy ? .dark : .light }
 
     var title: String {
         switch self {
@@ -16,6 +18,7 @@ enum AppTheme: String, CaseIterable, Identifiable {
         case .lavender: return "Лаванда"
         case .peach: return "Персик"
         case .sage: return "Шавлія"
+        case .burgundy: return "Бургунді (Темна)"
         }
     }
 
@@ -46,6 +49,7 @@ enum AppTheme: String, CaseIterable, Identifiable {
         case .lavender:      return Color(red: 239/255, green: 232/255, blue: 249/255)
         case .peach:         return Color(red: 253/255, green: 236/255, blue: 228/255)
         case .sage:          return Color(red: 230/255, green: 243/255, blue: 236/255)
+        case .burgundy:      return Color(red: 68/255, green: 28/255, blue: 45/255)
         }
     }
 
@@ -56,6 +60,7 @@ enum AppTheme: String, CaseIterable, Identifiable {
         case .lavender:      return Color(red: 178/255, green: 148/255, blue: 198/255)
         case .peach:         return Color(red: 214/255, green: 164/255, blue: 92/255)
         case .sage:          return Color(red: 196/255, green: 166/255, blue: 94/255)
+        case .burgundy:      return Color(red: 229/255, green: 192/255, blue: 123/255)
         }
     }
 
@@ -66,6 +71,7 @@ enum AppTheme: String, CaseIterable, Identifiable {
         case .lavender:      return Color(red: 122/255, green: 87/255, blue: 153/255)
         case .peach:         return Color(red: 150/255, green: 102/255, blue: 34/255)
         case .sage:          return Color(red: 128/255, green: 99/255, blue: 34/255)
+        case .burgundy:      return Color(red: 242/255, green: 210/255, blue: 145/255)
         }
     }
 
@@ -76,6 +82,7 @@ enum AppTheme: String, CaseIterable, Identifiable {
         case .lavender:      return Color(red: 245/255, green: 240/255, blue: 250/255)
         case .peach:         return Color(red: 254/255, green: 247/255, blue: 232/255)
         case .sage:          return Color(red: 250/255, green: 247/255, blue: 236/255)
+        case .burgundy:      return Color(red: 58/255, green: 42/255, blue: 28/255)
         }
     }
 
@@ -86,6 +93,7 @@ enum AppTheme: String, CaseIterable, Identifiable {
         case .lavender:      return Color(red: 229/255, green: 222/255, blue: 240/255)
         case .peach:         return Color(red: 242/255, green: 225/255, blue: 216/255)
         case .sage:          return Color(red: 219/255, green: 232/255, blue: 224/255)
+        case .burgundy:      return Color(red: 92/255, green: 44/255, blue: 62/255)
         }
     }
 }
@@ -135,7 +143,7 @@ struct AppCardStyle: ViewModifier {
         content
             .background(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(isGold ? Color.appAccentGoldSoft.opacity(0.85) : Color.white)
+                    .fill(isGold ? Color.appAccentGoldSoft.opacity(0.85) : (ThemeManager.shared.current == .burgundy ? Color(red: 38/255, green: 19/255, blue: 28/255) : Color.white))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)

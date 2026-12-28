@@ -20,7 +20,7 @@ struct NailyApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            ContentView().environment(\.locale, Locale(identifier: "uk_UA")).tint(ThemeManager.shared.current.accent)
                 .preferredColorScheme(.light)
                 .onChange(of: scenePhase) { newPhase in
                     if newPhase == .active {

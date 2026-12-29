@@ -211,7 +211,7 @@ struct AppointmentsView: View {
                                     .foregroundColor(active ? .white : .appTextPrimary)
                                     .padding(.horizontal, 14)
                                     .padding(.vertical, 8)
-                                    .background(Capsule().fill(active ? Color.appAccentPink : Color.white))
+                                    .background(Capsule().fill(active ? Color.appAccentPink : Color.appCardSurface.opacity(0.9)))
                                     .overlay(Capsule().stroke(active ? Color.clear : Color.cardBorder, lineWidth: 1))
                             }
                         }
@@ -243,7 +243,7 @@ struct AppointmentsView: View {
                     .padding(.horizontal, 20)
                     .background(
                         RoundedRectangle(cornerRadius: 20)
-                            .fill(Color.white)
+                            .fill(Color.appCardSurface)
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 20)
@@ -1142,7 +1142,7 @@ private struct ClientPickerSheet: View {
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 20)
-                        .listRowBackground(Color.white)
+                        .listRowBackground(Color.clear)
                     } else {
                         ForEach(Array(filteredClients.enumerated()), id: \.element.id) { idx, client in
                             let isSelected = selectedClientId == client.id

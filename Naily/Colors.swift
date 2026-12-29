@@ -179,3 +179,7 @@ extension Double {
         return "\(formatted) ₴"
     }
 }
+
+extension Color {
+    static var appCardSurface: Color { ThemeManager.shared.current == .burgundy ? Color(red: 46/255, green: 20/255, blue: 32/255) : Color.white }
+}

@@ -33,6 +33,14 @@ struct AppointmentsView: View {
         default:
             filtered = forDay
         }
+
+    private var dayPaidTotal: Double {
+        let cal = Calendar.current
+        return store.appointments
+            .filter { cal.isDate($0.date, inSameDayAs: selectedDate) && $0.isPaid }
+            .reduce(0) { $0 + $1.price }
+    }
+
         return filtered.sorted { $0.date < $1.date }
     }
 

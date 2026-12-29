@@ -159,7 +159,12 @@ struct AppCardStyle: ViewModifier {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .stroke(isGold ? Color.appAccentGold.opacity(0.75) : Color.cardBorder, lineWidth: isGold ? 1.4 : 1)
             )
-            .shadow(color: Color.black.opacity(0.045), radius: 10, x: 0, y: 4)
+            .shadow(
+                color: ThemeManager.shared.current == .burgundy ? Color.black.opacity(0.55) : Color.black.opacity(0.045),
+                radius: ThemeManager.shared.current == .burgundy ? 16 : 10,
+                x: 0,
+                y: 6
+            )
     }
 }
 
@@ -181,5 +186,5 @@ extension Double {
 }
 
 extension Color {
-    static var appCardSurface: Color { ThemeManager.shared.current == .burgundy ? Color(red: 46/255, green: 20/255, blue: 32/255) : Color.white }
+    static var appCardSurface: Color { ThemeManager.shared.current == .burgundy ? Color(red: 36/255, green: 16/255, blue: 24/255) : Color.white }
 }

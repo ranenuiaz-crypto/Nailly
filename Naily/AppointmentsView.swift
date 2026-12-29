@@ -139,7 +139,7 @@ struct AppointmentsView: View {
                                         .font(.subheadline.weight(.bold))
                                         .foregroundColor(isSelected ? .white : Color.appTextPrimary)
                                     Circle()
-                                        .fill(hasApps ? (isSelected ? Color.white : Color.appAccentGold) : Color.clear)
+                                        .fill(hasApps ? (isSelected ? Color.appCardSurface : Color.appAccentGold) : Color.clear)
                                         .frame(width: 5, height: 5)
                                 }
                                 .frame(maxWidth: .infinity)

@@ -9,7 +9,9 @@ struct ContentView: View {
     init() {
         let appearance = UITabBarAppearance()
         appearance.configureWithOpaqueBackground()
-        appearance.backgroundColor = UIColor(Color.appCardSurface)
+        let barColor = ThemeManager.shared.current == .burgundy ? UIColor(red: 24/255, green: 11/255, blue: 16/255, alpha: 1) : UIColor.white
+        appearance.backgroundColor = barColor
+        appearance.backgroundColor = barColor
         appearance.shadowColor = UIColor(red: 241/255, green: 228/255, blue: 232/255, alpha: 1.0)
         let muted = UIColor(red: 100/255, green: 91/255, blue: 97/255, alpha: 1.0)
         appearance.stackedLayoutAppearance.normal.iconColor = muted

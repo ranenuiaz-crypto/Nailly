@@ -1,12 +1,12 @@
 import SwiftUI
 
 enum AppTheme: String, CaseIterable, Identifiable {
+    case burgundy
     case roseGold
     case nudeChampagne
     case lavender
     case peach
     case sage
-    case burgundy
 
     var id: String { rawValue }
     var colorScheme: ColorScheme { self == .burgundy ? .dark : .light }

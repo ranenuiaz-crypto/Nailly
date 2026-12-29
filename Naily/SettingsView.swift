@@ -207,6 +207,8 @@ struct SettingsView: View {
                         .foregroundColor(.appTextPrimary)
 
                     TextEditor(text: $reminderTemplate)
+                    .scrollContentBackground(.hidden)
+                    .foregroundColor(.appTextPrimary)
                         .frame(height: 100)
                         .padding(6)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Color.appBackground))

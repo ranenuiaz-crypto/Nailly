@@ -33,7 +33,6 @@ struct AppointmentsView: View {
         default:
             filtered = forDay
         }
-            .reduce(0) { $0 + $1.price }
     }
 
         return filtered.sorted { $0.date < $1.date }
@@ -1205,4 +1204,3 @@ private struct ClientPickerSheet: View {
         .tint(.appAccentPink)
         .preferredColorScheme(.light)
     }
-}

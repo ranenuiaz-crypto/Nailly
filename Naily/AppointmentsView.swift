@@ -148,6 +148,10 @@ struct AppointmentsView: View {
                                 .background(
                                     RoundedRectangle(cornerRadius: 14)
                                         .fill(isSelected ? Color.appAccentPink : Color.clear)
+                                .shadow(
+                                    color: (isSelected && ThemeManager.shared.current == .burgundy) ? Color.appAccentPink.opacity(0.65) : .clear,
+                                    radius: 10, x: 0, y: 0
+                                )
                                 )
                             }
                         }

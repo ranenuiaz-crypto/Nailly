@@ -42,7 +42,7 @@ struct SettingsView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.9)))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.appCardSurface.opacity(0.96)))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.cardBorder, lineWidth: 1))
     }
 
@@ -248,7 +248,7 @@ struct SettingsView: View {
                         .foregroundColor(.appTextPrimary)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 10)
-                        .background(Capsule().fill(Color.white))
+                        .background(Capsule().fill(Color.appCardSurface))
                         .overlay(Capsule().stroke(Color.cardBorder, lineWidth: 1))
                     }
                 }
@@ -334,7 +334,7 @@ struct SettingsView: View {
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.white))
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.appCardSurface))
                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.cardBorder, lineWidth: 1))
 
                     HStack(spacing: 10) {
@@ -346,7 +346,7 @@ struct SettingsView: View {
                         .pickerStyle(.menu)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Color.white))
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Color.appCardSurface))
                         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.cardBorder, lineWidth: 1))
 
                         Spacer()
@@ -359,7 +359,7 @@ struct SettingsView: View {
                                 .foregroundColor(.appAccentGoldText)
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 10)
-                                .background(Capsule().fill(Color.white))
+                                .background(Capsule().fill(Color.appCardSurface))
                                 .overlay(Capsule().stroke(Color.appAccentGold.opacity(0.65), lineWidth: 1))
                         }
                     }
@@ -381,7 +381,7 @@ struct SettingsView: View {
                             .foregroundColor(.appAccentPink)
                         }
                         .padding(10)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Color.white))
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Color.appCardSurface))
                     } else {
                         Text("Системні нагадування надходять зі стандартним звуком iOS. Переконайтеся, що на iPhone вимкнено беззвучний режим.")
                             .font(.caption2)
@@ -410,7 +410,7 @@ struct SettingsView: View {
                         .foregroundColor(.appTextPrimary)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
-                        .background(Capsule().fill(Color.white))
+                        .background(Capsule().fill(Color.appCardSurface))
                         .overlay(Capsule().stroke(Color.cardBorder, lineWidth: 1))
 
                         Button("Відновити JSON") {
@@ -420,7 +420,7 @@ struct SettingsView: View {
                         .foregroundColor(.appTextPrimary)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
-                        .background(Capsule().fill(Color.white))
+                        .background(Capsule().fill(Color.appCardSurface))
                         .overlay(Capsule().stroke(Color.cardBorder, lineWidth: 1))
                     }
 

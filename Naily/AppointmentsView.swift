@@ -137,7 +137,7 @@ struct AppointmentsView: View {
                                         .foregroundColor(isSelected ? .white.opacity(0.9) : .appTextSecondary)
                                     Text("\(dayNum)")
                                         .font(.subheadline.weight(.bold))
-                                        .foregroundColor(isSelected ? .white : .appTextPrimary)
+                                        .foregroundColor(isSelected ? .white : Color.appTextPrimary)
                                     Circle()
                                         .fill(hasApps ? (isSelected ? Color.white : Color.appAccentGold) : Color.clear)
                                         .frame(width: 5, height: 5)
@@ -208,7 +208,7 @@ struct AppointmentsView: View {
                             } label: {
                                 Text(filter)
                                     .font(.caption.weight(.semibold))
-                                    .foregroundColor(active ? .white : .appTextPrimary)
+                                    .foregroundColor(active ? .white : Color.appTextPrimary)
                                     .padding(.horizontal, 14)
                                     .padding(.vertical, 8)
                                     .background(Capsule().fill(active ? Color.appAccentPink : Color.appCardSurface.opacity(0.9)))

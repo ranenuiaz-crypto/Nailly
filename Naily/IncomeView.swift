@@ -77,7 +77,7 @@ struct IncomeView: View {
                         } label: {
                             Text(p)
                                 .font(.caption.weight(.semibold))
-                                .foregroundColor(active ? .white : .appTextPrimary)
+                                .foregroundColor(active ? .white : Color.appTextPrimary)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 8)
                                 .background(RoundedRectangle(cornerRadius: 12).fill(active ? Color.appAccentPink : Color.clear))
@@ -85,7 +85,7 @@ struct IncomeView: View {
                     }
                 }
                 .padding(5)
-                .background(RoundedRectangle(cornerRadius: 16).fill(Color.white))
+                .background(RoundedRectangle(cornerRadius: 16).fill(Color.appCardSurface))
                 .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.cardBorder, lineWidth: 1))
                 .padding(.horizontal, 16)
 
@@ -131,7 +131,7 @@ struct IncomeView: View {
                                 let active = chartMode == m
                                 Button(m) { chartMode = m }
                                     .font(.caption2.weight(.semibold))
-                                    .foregroundColor(active ? .white : .appTextSecondary)
+                                    .foregroundColor(active ? .white : Color.appTextSecondary)
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 5)
                                     .background(Capsule().fill(active ? Color.appTextPrimary : Color.appBackground))
@@ -265,7 +265,7 @@ struct IncomeView: View {
                         TextField("База, пилки, рукавички...", text: $newShoppingText)
                             .foregroundColor(.appTextPrimary)
                             .padding(10)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(Color.white))
+                            .background(RoundedRectangle(cornerRadius: 12).fill(Color.appCardSurface))
                             .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.cardBorder, lineWidth: 1))
 
                         Button("Додати") {
@@ -303,7 +303,7 @@ struct IncomeView: View {
                             }
                         }
                         .padding(10)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Color.white))
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Color.appCardSurface))
                     }
                 }
                 .padding(14)

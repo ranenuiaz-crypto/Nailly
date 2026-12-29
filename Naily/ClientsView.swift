@@ -52,7 +52,7 @@ struct ClientsView: View {
                     segmentButton(title: "Очікування", count: store.waitingClients.isEmpty ? nil : store.waitingClients.count, index: 2)
                 }
                 .padding(5)
-                .background(RoundedRectangle(cornerRadius: 16).fill(Color.white))
+                .background(RoundedRectangle(cornerRadius: 16).fill(Color.appCardSurface))
                 .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.cardBorder, lineWidth: 1))
                 .padding(.horizontal, 16)
 
@@ -94,7 +94,7 @@ struct ClientsView: View {
                                 .foregroundColor(.appTextPrimary)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 10)
-                                .background(Capsule().fill(Color.white))
+                                .background(Capsule().fill(Color.appCardSurface))
                                 .overlay(Capsule().stroke(Color.cardBorder, lineWidth: 1))
                         }
                     }
@@ -198,7 +198,7 @@ struct ClientsView: View {
                         .background(Capsule().fill(active ? Color.white : Color.appAccentPink))
                 }
             }
-            .foregroundColor(active ? .white : .appTextPrimary)
+            .foregroundColor(active ? .white : Color.appTextPrimary)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
             .background(RoundedRectangle(cornerRadius: 12).fill(active ? Color.appAccentPink : Color.clear))

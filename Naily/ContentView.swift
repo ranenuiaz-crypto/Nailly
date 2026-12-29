@@ -9,7 +9,7 @@ struct ContentView: View {
     init() {
         let appearance = UITabBarAppearance()
         appearance.configureWithOpaqueBackground()
-        appearance.backgroundColor = UIColor.white
+        appearance.backgroundColor = UIColor(Color.appCardSurface)
         appearance.shadowColor = UIColor(red: 241/255, green: 228/255, blue: 232/255, alpha: 1.0)
         let muted = UIColor(red: 100/255, green: 91/255, blue: 97/255, alpha: 1.0)
         appearance.stackedLayoutAppearance.normal.iconColor = muted
@@ -139,7 +139,7 @@ struct NaillyHeaderView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .background(Color.white)
+        .background(Color.appCardSurface)
         .overlay(
             Rectangle()
                 .fill(Color.appAccentGold.opacity(0.35))

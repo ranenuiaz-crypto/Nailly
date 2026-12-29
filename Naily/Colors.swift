@@ -42,6 +42,7 @@ enum AppTheme: String, CaseIterable, Identifiable {
 
     var accent: Color {
         switch self {
+        case .burgundy:      return Color(red: 194/255, green: 141/255, blue: 148/255) // #C28D94
         case .roseGold:      return Color(red: 201/255, green: 75/255, blue: 124/255)  // #C94B7C
         case .nudeChampagne: return Color(red: 164/255, green: 108/255, blue: 82/255)  // #A46C52
         case .lavender:      return Color(red: 125/255, green: 90/255, blue: 176/255)  // #7D5AB0

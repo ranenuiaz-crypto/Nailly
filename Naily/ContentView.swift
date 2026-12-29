@@ -9,7 +9,7 @@ struct ContentView: View {
     init() {
         let appearance = UITabBarAppearance()
         appearance.configureWithOpaqueBackground()
-        let barColor = ThemeManager.shared.current == .burgundy ? UIColor(red: 24/255, green: 11/255, blue: 16/255, alpha: 1) : UIColor.white
+        let barColor = ThemeManager.shared.current == .burgundy ? UIColor(red: 24/255, green: 11/255, blue: 16/255, alpha: 1) : UIColor(red: 24/255, green: 11/255, blue: 16/255, alpha: 1)
         appearance.backgroundColor = barColor
         appearance.backgroundColor = barColor
         appearance.shadowColor = UIColor(red: 241/255, green: 228/255, blue: 232/255, alpha: 1.0)

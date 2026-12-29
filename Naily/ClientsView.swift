@@ -195,7 +195,7 @@ struct ClientsView: View {
                         .foregroundColor(active ? .appAccentPink : .white)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)
-                        .background(Capsule().fill(active ? Color.white : Color.appAccentPink))
+                        .background(Capsule().fill(active ? Color.appCardSurface : Color.appAccentPink))
                 }
             }
             .foregroundColor(active ? .white : Color.appTextPrimary)

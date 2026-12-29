@@ -169,7 +169,6 @@ struct AppointmentsView: View {
                             .font(.title3.weight(.bold))
                             .foregroundColor(.appTextPrimary)
                             .font(.caption.weight(.semibold))
-                            .foregroundColor(dayPaidTotal > 0 ? .appGreen : .appGreen.opacity(0.85))
                     }
                 }
                 .padding(14)

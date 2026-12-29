@@ -104,7 +104,8 @@ struct AppointmentsView: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
                         .background(Capsule().fill(Color.appAccentGoldSoft))
-                        .overlay(Capsule().stroke(Color.appAccentGold.opacity(0.65), lineWidth: 1))
+                        .overlay(Capsule().stroke(Color.appAccentGold.opacity(0.85), lineWidth: 1.2))
+                .shadow(color: ThemeManager.shared.current == .burgundy ? Color.appAccentGold.opacity(0.25) : .clear, radius: 6, x: 0, y: 0)
 
                         Button {
                             showDatePicker = true

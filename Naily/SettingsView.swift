@@ -160,7 +160,7 @@ struct SettingsView: View {
                                     .padding(.horizontal, 4)
                                     .background(
                                         RoundedRectangle(cornerRadius: 14)
-                                            .fill(active ? theme.accentSoft : theme.background)
+                                            .fill(active ? theme.accentSoft : (themeManager.current == .burgundy ? Color(red: 46/255, green: 20/255, blue: 32/255) : theme.background))
                                     )
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 14)

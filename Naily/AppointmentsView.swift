@@ -32,8 +32,6 @@ struct AppointmentsView: View {
             filtered = forDay.filter { $0.status == .cancelled }
         default:
             filtered = forDay
-        }
-    }
 
         return filtered.sorted { $0.date < $1.date }
     }
@@ -1204,3 +1202,5 @@ private struct ClientPickerSheet: View {
         .tint(.appAccentPink)
         .preferredColorScheme(.light)
     }
+}
+}

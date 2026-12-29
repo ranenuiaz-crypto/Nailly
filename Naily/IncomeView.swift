@@ -393,7 +393,7 @@ struct AddExpenseSheet: View {
                 TextField("Назва (напр. База, Оренда)", text: $title)
                 TextField("Сума (₴)", text: $amountText)
                     .keyboardType(.decimalPad)
-                DatePicker("Дата", selection: $date, displayedComponents: .date).environment(\.locale, Locale(identifier: \"uk_UA\")).tint(ThemeManager.shared.current.accent)
+                DatePicker("Дата", selection: $date, displayedComponents: .date).environment(.locale, Locale(identifier: "uk_UA")).tint(ThemeManager.shared.current.accent)
             }
             .navigationTitle("Нова витрата")
             .navigationBarTitleDisplayMode(.inline)

@@ -32,7 +32,7 @@ struct AppointmentsView: View {
             filtered = forDay.filter { $0.status == .cancelled }
         default:
             filtered = forDay
-
+        }
         return filtered.sorted { $0.date < $1.date }
     }
 
@@ -43,18 +43,27 @@ struct AppointmentsView: View {
             .reduce(0) { $0 + $1.price }
     }
 
+    private var dayPaidTotal: Double {
+        let cal = Calendar.current
+        return store.appointments
+            .filter { cal.isDate($0.date, inSameDayAs: selectedDate) && ($0.status == .completed || $0.isPaid) }
+            .reduce(0) { $0 + $1.price }
+    }
+
     private var monthYearTitle: String {
         let df = DateFormatter()
         df.locale = ukLocale
         df.dateFormat = "LLLL yyyy"
-        return df.string(from: selectedDate).capitalized
+        return df.string(from: selectedDate).capitalized + " р."
     }
 
     private var selectedDateTitle: String {
+        let cal = Calendar.current
         let df = DateFormatter()
         df.locale = ukLocale
-        df.dateFormat = "d MMMM, EE"
-        return df.string(from: selectedDate)
+        df.dateFormat = "EE, d MMMM"
+        let formatted = df.string(from: selectedDate).capitalized
+        return cal.isDateInToday(selectedDate) ? "Сьогодні, \(formatted)" : formatted
     }
 
     var body: some View {
@@ -165,7 +174,9 @@ struct AppointmentsView: View {
                         Text(dayTotal.uahString)
                             .font(.title3.weight(.bold))
                             .foregroundColor(.appTextPrimary)
+                        Text(dayPaidTotal > 0 ? "Оплачено: \(dayPaidTotal.uahString)" : "Ще без оплат")
                             .font(.caption.weight(.semibold))
+                            .foregroundColor(dayPaidTotal > 0 ? .appGreen : .appGreen.opacity(0.85))
                     }
                 }
                 .padding(14)
@@ -261,7 +272,7 @@ struct AppointmentsView: View {
         .background(Color.appBackground.ignoresSafeArea())
         .sheet(isPresented: $showDatePicker) {
             NavigationView {
-                DatePicker("Оберіть дату", selection: $selectedDate, displayedComponents: .date).environment(\.locale, Locale(identifier: "uk_UA")).tint(ThemeManager.shared.current.accent).onChange(of: selectedDate) { store.selectedDate = $0 }
+                DatePicker("Оберіть дату", selection: $selectedDate, displayedComponents: .date).onChange(of: selectedDate) { store.selectedDate = $0 }
                     .datePickerStyle(.graphical)
                     .accentColor(.appAccentPink)
                     .padding()
@@ -852,7 +863,7 @@ struct AddAppointmentSheet: View {
                 }
 
                 Section("Дата та оплата") {
-                    DatePicker("Дата і час", selection: $date).environment(\.locale, Locale(identifier: "uk_UA")).tint(ThemeManager.shared.current.accent)
+                    DatePicker("Дата і час", selection: $date)
 
                     HStack {
                         Text("Закінчення візиту")
@@ -1202,5 +1213,4 @@ private struct ClientPickerSheet: View {
         .tint(.appAccentPink)
         .preferredColorScheme(.light)
     }
-}
 }

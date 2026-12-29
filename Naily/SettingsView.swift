@@ -237,10 +237,10 @@ struct SettingsView: View {
                             store.showToast("Шаблон збережено")
                         }
                         .font(.caption.weight(.bold))
-                        .foregroundColor(.white)
+                        .foregroundColor(ThemeManager.shared.current == .burgundy ? Color(red: 24/255, green: 11/255, blue: 16/255) : .white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
-                        .background(Capsule().fill(Color.appTextPrimary))
+                        .background(Capsule().fill(ThemeManager.shared.current == .burgundy ? Color.appAccentGold : Color.appTextPrimary))
 
                         Button("Стандартний") {
                             store.resetReminderTemplate()

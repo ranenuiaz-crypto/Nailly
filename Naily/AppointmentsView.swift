@@ -168,7 +168,6 @@ struct AppointmentsView: View {
                         Text(dayTotal.uahString)
                             .font(.title3.weight(.bold))
                             .foregroundColor(.appTextPrimary)
-                        Text(dayPaidTotal > 0 ? "Оплачено: \(dayPaidTotal.uahString)" : "Ще без оплат")
                             .font(.caption.weight(.semibold))
                             .foregroundColor(dayPaidTotal > 0 ? .appGreen : .appGreen.opacity(0.85))
                     }

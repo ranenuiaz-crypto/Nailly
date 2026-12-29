@@ -124,8 +124,8 @@ final class ThemeManager: ObservableObject {
 
 extension Color {
     static var appBackground: Color { ThemeManager.shared.current.background }
-    static let appTextPrimary = Color(red: 31/255, green: 26/255, blue: 29/255)        // #1F1A1D
-    static let appTextSecondary = Color(red: 100/255, green: 91/255, blue: 97/255)    // #645B61 (stronger AA+ contrast)
+    static var appTextPrimary: Color { ThemeManager.shared.current == .burgundy ? Color(red: 248/255, green: 238/255, blue: 240/255) : Color(red: 31/255, green: 26/255, blue: 29/255) }
+    static var appTextSecondary: Color { ThemeManager.shared.current == .burgundy ? Color(red: 210/255, green: 188/255, blue: 196/255) : Color(red: 100/255, green: 91/255, blue: 97/255) }
     static var appAccentPink: Color { ThemeManager.shared.current.accent }
     static var appAccentPinkSoft: Color { ThemeManager.shared.current.accentSoft }
     static var appAccentGold: Color { ThemeManager.shared.current.gold }

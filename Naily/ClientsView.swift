@@ -365,7 +365,7 @@ struct ClientEditorSheet: View {
                     Toggle("У листі очікування", isOn: $isWaiting)
                     Toggle("Вказати день народження", isOn: $hasBirthday)
                     if hasBirthday {
-                        DatePicker("Дата народження", selection: $birthday, displayedComponents: .date).environment(.locale, Locale(identifier: "uk_UA")).tint(ThemeManager.shared.current.accent)
+                        DatePicker("Дата народження", selection: $birthday, displayedComponents: .date).environment(\.locale, Locale(identifier: "uk_UA")).tint(ThemeManager.shared.current.accent)
                     }
                 }
 

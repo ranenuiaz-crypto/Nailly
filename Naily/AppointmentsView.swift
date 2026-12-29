@@ -43,27 +43,18 @@ struct AppointmentsView: View {
             .reduce(0) { $0 + $1.price }
     }
 
-    private var dayPaidTotal: Double {
-        let cal = Calendar.current
-        return store.appointments
-            .filter { cal.isDate($0.date, inSameDayAs: selectedDate) && ($0.status == .completed || $0.isPaid) }
-            .reduce(0) { $0 + $1.price }
-    }
-
     private var monthYearTitle: String {
         let df = DateFormatter()
         df.locale = ukLocale
         df.dateFormat = "LLLL yyyy"
-        return df.string(from: selectedDate).capitalized + " р."
+        return df.string(from: selectedDate).capitalized
     }
 
     private var selectedDateTitle: String {
-        let cal = Calendar.current
         let df = DateFormatter()
         df.locale = ukLocale
-        df.dateFormat = "EE, d MMMM"
-        let formatted = df.string(from: selectedDate).capitalized
-        return cal.isDateInToday(selectedDate) ? "Сьогодні, \(formatted)" : formatted
+        df.dateFormat = "d MMMM, EE"
+        return df.string(from: selectedDate)
     }
 
     var body: some View {

@@ -29,6 +29,14 @@ enum AppTheme: String, CaseIterable, Identifiable {
         case .lavender:      return Color(red: 249/255, green: 247/255, blue: 253/255) // #F9F7FD
         case .peach:         return Color(red: 255/255, green: 248/255, blue: 244/255) // #FFF8F4
         case .sage:          return Color(red: 246/255, green: 250/255, blue: 247/255) // #F6FAF7
+        case .burgundy:      return Color(red: 24/255, green: 11/255, blue: 16/255)    // #180B10
+        }
+    }
+
+    var backgroundGradient: [Color] {
+        switch self {
+        case .burgundy: return [Color(red: 24/255, green: 11/255, blue: 16/255), Color(red: 36/255, green: 16/255, blue: 24/255)]
+        default: return [background, background]
         }
     }
 
@@ -60,7 +68,7 @@ enum AppTheme: String, CaseIterable, Identifiable {
         case .lavender:      return Color(red: 178/255, green: 148/255, blue: 198/255)
         case .peach:         return Color(red: 214/255, green: 164/255, blue: 92/255)
         case .sage:          return Color(red: 196/255, green: 166/255, blue: 94/255)
-        case .burgundy:      return Color(red: 229/255, green: 192/255, blue: 123/255)
+        case .burgundy:      return Color(red: 229/255, green: 194/255, blue: 125/255) // #E5C27D
         }
     }
 
@@ -93,7 +101,7 @@ enum AppTheme: String, CaseIterable, Identifiable {
         case .lavender:      return Color(red: 229/255, green: 222/255, blue: 240/255)
         case .peach:         return Color(red: 242/255, green: 225/255, blue: 216/255)
         case .sage:          return Color(red: 219/255, green: 232/255, blue: 224/255)
-        case .burgundy:      return Color(red: 92/255, green: 44/255, blue: 62/255)
+        case .burgundy:      return Color(red: 74/255, green: 43/255, blue: 54/255) // #4A2B36
         }
     }
 }
@@ -125,6 +133,7 @@ extension Color {
     static let appGreen = Color(red: 27/255, green: 139/255, blue: 92/255)            // #1B8B5C (stronger AA contrast)
     static let appOchre = Color(red: 216/255, green: 170/255, blue: 72/255)           // #D8AA48
     static var cardBorder: Color { ThemeManager.shared.current.cardBorder }
+    static let appOverlapRed = Color(red: 255/255, green: 77/255, blue: 77/255) // #FF4D4D
 
     static let avatarPalette: [Color] = [
         Color(red: 252/255, green: 228/255, blue: 236/255),
@@ -143,7 +152,7 @@ struct AppCardStyle: ViewModifier {
         content
             .background(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(isGold ? Color.appAccentGoldSoft.opacity(0.85) : (ThemeManager.shared.current == .burgundy ? Color(red: 38/255, green: 19/255, blue: 28/255) : Color.white))
+                    .fill(isGold ? Color.appAccentGoldSoft.opacity(0.85) : (ThemeManager.shared.current == .burgundy ? Color(red: 38/255, green: 20/255, blue: 27/255).opacity(0.85) : Color.white))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)

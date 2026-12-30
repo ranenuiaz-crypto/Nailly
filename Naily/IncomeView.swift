@@ -416,6 +416,6 @@ struct AddExpenseSheet: View {
                 }
             }
         }
-        .preferredColorScheme(.light)
+        .preferredColorScheme(ThemeManager.shared.current == .burgundy ? .dark : .light)
     }
 }

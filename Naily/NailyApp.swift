@@ -21,7 +21,7 @@ struct NailyApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView().environment(\.locale, Locale(identifier: "uk_UA")).tint(ThemeManager.shared.current.accent)
-                .preferredColorScheme(.light)
+                .preferredColorScheme(ThemeManager.shared.current == .burgundy ? .dark : .light)
                 .onChange(of: scenePhase) { newPhase in
                     if newPhase == .active {
                         UIApplication.shared.applicationIconBadgeNumber = 0

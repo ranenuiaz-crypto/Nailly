@@ -7,13 +7,23 @@ struct ContentView: View {
     @State private var showNewAppointmentSheet = false
 
     init() {
+        Self.configureTabBarAppearance(for: ThemeManager.shared.current)
+    }
+
+    private static func configureTabBarAppearance(for theme: AppTheme) {
         let appearance = UITabBarAppearance()
         appearance.configureWithOpaqueBackground()
-        let barColor = ThemeManager.shared.current == .burgundy ? UIColor(red: 24/255, green: 11/255, blue: 16/255, alpha: 1) : UIColor(red: 24/255, green: 11/255, blue: 16/255, alpha: 1)
+        let isBurgundy = theme == .burgundy
+        let barColor = isBurgundy
+            ? UIColor(red: 24/255, green: 11/255, blue: 16/255, alpha: 1.0)
+            : UIColor.white
         appearance.backgroundColor = barColor
-        appearance.backgroundColor = barColor
-        appearance.shadowColor = UIColor(red: 241/255, green: 228/255, blue: 232/255, alpha: 1.0)
-        let muted = UIColor(red: 100/255, green: 91/255, blue: 97/255, alpha: 1.0)
+        appearance.shadowColor = isBurgundy
+            ? UIColor(red: 74/255, green: 43/255, blue: 54/255, alpha: 1.0)
+            : UIColor(red: 241/255, green: 228/255, blue: 232/255, alpha: 1.0)
+        let muted = isBurgundy
+            ? UIColor(red: 170/255, green: 140/255, blue: 152/255, alpha: 1.0)
+            : UIColor(red: 100/255, green: 91/255, blue: 97/255, alpha: 1.0)
         appearance.stackedLayoutAppearance.normal.iconColor = muted
         appearance.stackedLayoutAppearance.normal.titleTextAttributes = [.foregroundColor: muted]
         UITabBar.appearance().standardAppearance = appearance
@@ -69,8 +79,12 @@ struct ContentView: View {
                     .zIndex(100)
             }
         }
-        .preferredColorScheme(themeManager.current.colorScheme).environment(\.locale, Locale(identifier: "uk_UA")).tint(themeManager.current.accent)
-            .environment(\.locale, Locale(identifier: "uk_UA"))
+        .preferredColorScheme(themeManager.current.colorScheme)
+        .environment(\.locale, Locale(identifier: "uk_UA"))
+        .tint(themeManager.current.accent)
+        .onChange(of: themeManager.current) { newTheme in
+            Self.configureTabBarAppearance(for: newTheme)
+        }
         .sheet(isPresented: $showNewAppointmentSheet) {
             AddAppointmentSheet(store: store, defaultDate: store.selectedDate)
         }

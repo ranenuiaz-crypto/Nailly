@@ -546,6 +546,8 @@ struct ServiceEditorSheet: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.appBackground)
             .navigationTitle(existing == nil ? "Нова послуга" : "Редагувати послугу")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -571,7 +573,7 @@ struct ServiceEditorSheet: View {
                 }
             }
         }
-        .preferredColorScheme(ThemeManager.shared.current == .burgundy ? .dark : .light)
+        .preferredColorScheme(ThemeManager.shared.current.colorScheme)
     }
 }
 

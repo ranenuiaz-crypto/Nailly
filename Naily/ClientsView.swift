@@ -378,6 +378,8 @@ struct ClientEditorSheet: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.appBackground)
             .navigationTitle(existing == nil ? "Нова клієнтка" : "Редагувати")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -404,7 +406,7 @@ struct ClientEditorSheet: View {
                 }
             }
         }
-        .preferredColorScheme(.light)
+        .preferredColorScheme(ThemeManager.shared.current.colorScheme)
     }
 }
 
@@ -418,10 +420,13 @@ struct ContactsPickerRepresentable: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> CNContactPickerViewController {
         let picker = CNContactPickerViewController()
         picker.delegate = context.coordinator
+        picker.overrideUserInterfaceStyle = ThemeManager.shared.current == .burgundy ? .dark : .light
         return picker
     }
 
-    func updateUIViewController(_ uiViewController: CNContactPickerViewController, context: Context) {}
+    func updateUIViewController(_ uiViewController: CNContactPickerViewController, context: Context) {
+        uiViewController.overrideUserInterfaceStyle = ThemeManager.shared.current == .burgundy ? .dark : .light
+    }
 
     class Coordinator: NSObject, CNContactPickerDelegate {
         var onSelect: ([CNContact]) -> Void

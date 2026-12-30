@@ -17,11 +17,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 struct NailyApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Environment(\.scenePhase) private var scenePhase
+    @ObservedObject private var themeManager = ThemeManager.shared
 
     var body: some Scene {
         WindowGroup {
-            ContentView().environment(\.locale, Locale(identifier: "uk_UA")).tint(ThemeManager.shared.current.accent)
-                .preferredColorScheme(ThemeManager.shared.current == .burgundy ? .dark : .light)
+            ContentView()
+                .environment(\.locale, Locale(identifier: "uk_UA"))
+                .tint(themeManager.current.accent)
+                .preferredColorScheme(themeManager.current.colorScheme)
                 .onChange(of: scenePhase) { newPhase in
                     if newPhase == .active {
                         UIApplication.shared.applicationIconBadgeNumber = 0

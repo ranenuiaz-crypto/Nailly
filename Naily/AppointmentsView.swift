@@ -148,10 +148,17 @@ struct AppointmentsView: View {
                                 .background(
                                     RoundedRectangle(cornerRadius: 14)
                                         .fill(isSelected ? Color.appAccentPink : Color.clear)
-                                .shadow(
-                                    color: (isSelected && ThemeManager.shared.current == .burgundy) ? Color.appAccentPink.opacity(0.65) : .clear,
-                                    radius: 10, x: 0, y: 0
-                                )
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 14)
+                                                .stroke(
+                                                    (isSelected && ThemeManager.shared.current == .burgundy) ? Color.appAccentGold.opacity(0.75) : Color.clear,
+                                                    lineWidth: 1
+                                                )
+                                        )
+                                        .shadow(
+                                            color: (isSelected && ThemeManager.shared.current == .burgundy) ? Color.appAccentPink.opacity(0.65) : .clear,
+                                            radius: 10, x: 0, y: 0
+                                        )
                                 )
                             }
                         }
@@ -281,6 +288,7 @@ struct AppointmentsView: View {
                     .datePickerStyle(.graphical)
                     .accentColor(.appAccentPink)
                     .padding()
+                    .background(Color.appBackground)
                     .navigationTitle("Вибір дати")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
@@ -290,7 +298,7 @@ struct AppointmentsView: View {
                         }
                     }
             }
-            .preferredColorScheme(.light)
+            .preferredColorScheme(ThemeManager.shared.current.colorScheme)
         }
         .sheet(item: $editingAppointment) { app in
             AddAppointmentSheet(store: store, defaultDate: app.date, existing: app)
@@ -920,6 +928,8 @@ struct AddAppointmentSheet: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.appBackground)
             .navigationTitle(existing == nil ? "Новий запис" : "Редагувати запис")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -934,7 +944,7 @@ struct AddAppointmentSheet: View {
                 }
             }
         }
-        .preferredColorScheme(.light)
+        .preferredColorScheme(ThemeManager.shared.current.colorScheme)
         .sheet(isPresented: $showClientPicker) {
             ClientPickerSheet(
                 store: store,
@@ -1197,6 +1207,8 @@ private struct ClientPickerSheet: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .background(Color.appBackground)
             .navigationTitle("Вибір клієнтки")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(
@@ -1213,6 +1225,6 @@ private struct ClientPickerSheet: View {
             }
         }
         .tint(.appAccentPink)
-        .preferredColorScheme(.light)
+        .preferredColorScheme(ThemeManager.shared.current.colorScheme)
     }
 }

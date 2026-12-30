@@ -395,6 +395,8 @@ struct AddExpenseSheet: View {
                     .keyboardType(.decimalPad)
                 DatePicker("Дата", selection: $date, displayedComponents: .date).environment(\.locale, Locale(identifier: "uk_UA")).tint(ThemeManager.shared.current.accent)
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.appBackground)
             .navigationTitle("Нова витрата")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -416,6 +418,6 @@ struct AddExpenseSheet: View {
                 }
             }
         }
-        .preferredColorScheme(ThemeManager.shared.current == .burgundy ? .dark : .light)
+        .preferredColorScheme(ThemeManager.shared.current.colorScheme)
     }
 }

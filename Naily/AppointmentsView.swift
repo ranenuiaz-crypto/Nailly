@@ -580,10 +580,7 @@ struct AppointmentCardView: View {
         }
         .padding(14)
         .appCard(cornerRadius: 20)
-        .overlay(
-            RoundedRectangle(cornerRadius: 20)
-                .stroke(Color.red, lineWidth: isConflicting ? 2 : 0)
-        )
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.red.opacity(isConflicting ? 0.92 : 0), lineWidth: isConflicting ? 2 : 0)).shadow(color: (isConflicting && ThemeManager.shared.current == .burgundy) ? Color.red.opacity(0.45) : .clear, radius: 12, x: 0, y: 0)
         .opacity(appointment.status == .cancelled ? 0.85 : 1.0)
     }
 }

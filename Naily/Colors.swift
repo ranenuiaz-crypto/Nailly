@@ -132,6 +132,7 @@ extension Color {
     static var appAccentGoldText: Color { ThemeManager.shared.current.goldText }
     static var appAccentGoldSoft: Color { ThemeManager.shared.current.goldSoft }
     static let appGreen = Color(red: 27/255, green: 139/255, blue: 92/255)            // #1B8B5C (stronger AA contrast)
+    static var appGreenText: Color { ThemeManager.shared.current == .burgundy ? Color(red: 92/255, green: 214/255, blue: 156/255) : appGreen }
     static let appOchre = Color(red: 216/255, green: 170/255, blue: 72/255)           // #D8AA48
     static var cardBorder: Color { ThemeManager.shared.current.cardBorder }
     static let appOverlapRed = Color(red: 255/255, green: 77/255, blue: 77/255) // #FF4D4D
@@ -160,10 +161,10 @@ struct AppCardStyle: ViewModifier {
                     .stroke(isGold ? Color.appAccentGold.opacity(0.75) : Color.cardBorder, lineWidth: isGold ? 1.4 : 1)
             )
             .shadow(
-                color: ThemeManager.shared.current == .burgundy ? Color.black.opacity(0.55) : Color.black.opacity(0.045),
-                radius: ThemeManager.shared.current == .burgundy ? 16 : 10,
+                color: ThemeManager.shared.current == .burgundy ? Color.black.opacity(0.45) : Color.black.opacity(0.045),
+                radius: ThemeManager.shared.current == .burgundy ? 12 : 10,
                 x: 0,
-                y: 6
+                y: 5
             )
     }
 }

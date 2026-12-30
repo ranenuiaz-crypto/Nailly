@@ -146,18 +146,33 @@ struct AppointmentsView: View {
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 8)
                                 .background(
-                                    RoundedRectangle(cornerRadius: 14)
-                                        .fill(isSelected ? Color.appAccentPink : Color.clear)
+                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                        .fill(
+                                            isSelected
+                                                ? (ThemeManager.shared.current == .burgundy
+                                                   ? AnyShapeStyle(LinearGradient(
+                                                       colors: [
+                                                           Color(red: 214/255, green: 102/255, blue: 134/255),
+                                                           Color(red: 178/255, green: 72/255, blue: 106/255)
+                                                       ],
+                                                       startPoint: .topLeading,
+                                                       endPoint: .bottomTrailing
+                                                   ))
+                                                   : AnyShapeStyle(Color.appAccentPink))
+                                                : AnyShapeStyle(Color.clear)
+                                        )
                                         .overlay(
-                                            RoundedRectangle(cornerRadius: 14)
+                                            RoundedRectangle(cornerRadius: 14, style: .continuous)
                                                 .stroke(
-                                                    (isSelected && ThemeManager.shared.current == .burgundy) ? Color.appAccentGold.opacity(0.75) : Color.clear,
-                                                    lineWidth: 1
+                                                    (isSelected && ThemeManager.shared.current == .burgundy) ? Color.appAccentGold.opacity(0.85) : Color.clear,
+                                                    lineWidth: 1.2
                                                 )
                                         )
                                         .shadow(
-                                            color: (isSelected && ThemeManager.shared.current == .burgundy) ? Color.appAccentPink.opacity(0.65) : .clear,
-                                            radius: 10, x: 0, y: 0
+                                            color: (isSelected && ThemeManager.shared.current == .burgundy)
+                                                ? Color(red: 216/255, green: 104/255, blue: 137/255).opacity(0.55)
+                                                : .clear,
+                                            radius: 9, x: 0, y: 0
                                         )
                                 )
                             }
@@ -188,7 +203,7 @@ struct AppointmentsView: View {
                             .foregroundColor(.appTextPrimary)
                         Text(dayPaidTotal > 0 ? "Оплачено: \(dayPaidTotal.uahString)" : "Ще без оплат")
                             .font(.caption.weight(.semibold))
-                            .foregroundColor(dayPaidTotal > 0 ? .appGreen : .appGreen.opacity(0.85))
+                            .foregroundColor(dayPaidTotal > 0 ? .appGreenText : .appGreenText.opacity(0.85))
                     }
                 }
                 .padding(14)
@@ -367,7 +382,7 @@ struct AppointmentCardView: View {
 
     private var statusColor: Color {
         switch appointment.status {
-        case .completed: return .appGreen
+        case .completed: return .appGreenText
         case .cancelled: return .red
         case .scheduled: return .appAccentGoldText
         }
@@ -415,15 +430,15 @@ struct AppointmentCardView: View {
                             .foregroundColor(statusColor)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3.5)
-                            .background(Capsule().fill(accentBarColor.opacity(0.13)))
+                            .background(Capsule().fill(accentBarColor.opacity(ThemeManager.shared.current == .burgundy ? 0.22 : 0.13)))
 
                         if isConflicting {
-                            Text("Накладка часу")
+                            Label("Накладка часу", systemImage: "exclamationmark.triangle.fill")
                                 .font(.caption2.weight(.bold))
                                 .foregroundColor(.white)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 3.5)
-                                .background(Capsule().fill(Color.red))
+                                .background(Capsule().fill(ThemeManager.shared.current == .burgundy ? Color(red: 214/255, green: 54/255, blue: 68/255) : Color.red))
                         }
                     }
 
@@ -459,14 +474,31 @@ struct AppointmentCardView: View {
                         .font(.headline.weight(.bold))
                         .foregroundColor(
                             appointment.status == .completed
-                                ? .appGreen
+                                ? .appGreenText
                                 : (appointment.status == .cancelled ? .appTextSecondary : .appTextPrimary)
                         )
                         .strikethrough(appointment.status == .cancelled, color: .appTextSecondary.opacity(0.7))
                     if appointment.isPaid {
                         Label(appointment.paymentMethod.title, systemImage: appointment.paymentMethod.icon)
-                            .font(.caption2.weight(.medium))
-                            .foregroundColor(.appTextSecondary)
+                            .font(.caption2.weight(.semibold))
+                            .foregroundColor(appointment.paymentMethod == .cash ? .appAccentGoldText : .appTextPrimary)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 3)
+                            .background(
+                                Capsule().fill(
+                                    appointment.paymentMethod == .cash
+                                        ? Color.appAccentGoldSoft
+                                        : Color.appBackground.opacity(0.8)
+                                )
+                            )
+                            .overlay(
+                                Capsule().stroke(
+                                    appointment.paymentMethod == .cash
+                                        ? Color.appAccentGold.opacity(0.45)
+                                        : Color.cardBorder,
+                                    lineWidth: 0.8
+                                )
+                            )
                     }
                 }
             }
@@ -507,10 +539,10 @@ struct AppointmentCardView: View {
                     } else if appointment.status == .completed {
                         Label("Оплачено", systemImage: "checkmark.seal.fill")
                             .font(.caption.weight(.semibold))
-                            .foregroundColor(.appGreen)
+                            .foregroundColor(.appGreenText)
                             .padding(.horizontal, 11)
                             .padding(.vertical, 7)
-                            .background(Capsule().fill(Color.appGreen.opacity(0.12)))
+                            .background(Capsule().fill(Color.appGreen.opacity(ThemeManager.shared.current == .burgundy ? 0.22 : 0.12)))
                     }
 
                     Button {
@@ -534,6 +566,7 @@ struct AppointmentCardView: View {
                             .padding(.horizontal, 11)
                             .padding(.vertical, 7)
                             .background(Capsule().fill(Color.appAccentPinkSoft))
+                            .overlay(Capsule().stroke(Color.appAccentPink.opacity(ThemeManager.shared.current == .burgundy ? 0.35 : 0), lineWidth: 1))
                     }
 
                     if hasPhone {
@@ -542,10 +575,11 @@ struct AppointmentCardView: View {
                         } label: {
                             Label("Viber", systemImage: "bubble.left.fill")
                                 .font(.caption.weight(.semibold))
-                                .foregroundColor(Color.purple)
+                                .foregroundColor(ThemeManager.shared.current == .burgundy ? Color(red: 205/255, green: 168/255, blue: 255/255) : Color.purple)
                                 .padding(.horizontal, 11)
                                 .padding(.vertical, 7)
-                                .background(Capsule().fill(Color.purple.opacity(0.10)))
+                                .background(Capsule().fill(Color.purple.opacity(ThemeManager.shared.current == .burgundy ? 0.24 : 0.10)))
+                                .overlay(Capsule().stroke(Color.purple.opacity(ThemeManager.shared.current == .burgundy ? 0.38 : 0), lineWidth: 1))
                         }
 
                         Button {
@@ -580,7 +614,7 @@ struct AppointmentCardView: View {
                             .foregroundColor(.red.opacity(0.85))
                             .padding(.horizontal, 10)
                             .padding(.vertical, 7)
-                            .background(Circle().fill(Color.red.opacity(0.08)))
+                            .background(Circle().fill(Color.red.opacity(ThemeManager.shared.current == .burgundy ? 0.18 : 0.08)))
                     }
                 }
                 .padding(.vertical, 1)
@@ -588,7 +622,19 @@ struct AppointmentCardView: View {
         }
         .padding(14)
         .appCard(cornerRadius: 20)
-        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.red.opacity(isConflicting ? 0.92 : 0), lineWidth: isConflicting ? 2 : 0)).shadow(color: (isConflicting && ThemeManager.shared.current == .burgundy) ? Color.red.opacity(0.45) : .clear, radius: 12, x: 0, y: 0)
+        .overlay(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(isConflicting && ThemeManager.shared.current == .burgundy ? Color.appOverlapRed.opacity(0.08) : Color.clear)
+                .allowsHitTesting(false)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(Color.appOverlapRed.opacity(isConflicting ? 0.92 : 0), lineWidth: isConflicting ? 1.8 : 0)
+        )
+        .shadow(
+            color: (isConflicting && ThemeManager.shared.current == .burgundy) ? Color.appOverlapRed.opacity(0.38) : .clear,
+            radius: 10, x: 0, y: 0
+        )
         .opacity(appointment.status == .cancelled ? 0.85 : 1.0)
     }
 }

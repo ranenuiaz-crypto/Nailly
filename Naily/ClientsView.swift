@@ -42,132 +42,184 @@ struct ClientsView: View {
         }
     }
 
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 12) {
-                // Segmented tabs
-                HStack(spacing: 6) {
-                    segmentButton(title: "Всі", count: nil, index: 0)
-                    segmentButton(title: "Корекція", count: store.clientsNeedingCorrection.isEmpty ? nil : store.clientsNeedingCorrection.count, index: 1)
-                    segmentButton(title: "Очікування", count: store.waitingClients.isEmpty ? nil : store.waitingClients.count, index: 2)
-                }
-                .padding(5)
-                .background(RoundedRectangle(cornerRadius: 16).fill(Color.appCardSurface))
-                .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.cardBorder, lineWidth: 1))
-                .padding(.horizontal, 16)
+    private var isBurgundy: Bool {
+        ThemeManager.shared.current == .burgundy
+    }
 
-                // Search + Actions card
-                VStack(spacing: 10) {
+    var body: some View {
+        ZStack(alignment: .bottomTrailing) {
+            ScrollView {
+                VStack(spacing: 12) {
+                    // Segmented tabs
+                    HStack(spacing: 6) {
+                        segmentButton(title: "Всі (\(store.clients.count))", index: 0)
+                        segmentButton(title: "Корекція (\(store.clientsNeedingCorrection.count))", index: 1)
+                        segmentButton(title: "Очікування (\(store.waitingClients.count))", index: 2)
+                    }
+                    .padding(4)
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.appCardSurface))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.cardBorder, lineWidth: 1))
+                    .padding(.horizontal, 16)
+
+                    // Search + New Client row
                     HStack(spacing: 8) {
-                        Image(systemName: "magnifyingglass")
-                            .foregroundColor(.appTextSecondary)
-                        TextField("Пошук за ім'ям, телефоном чи @instagram...", text: $searchText)
-                            .foregroundColor(.appTextPrimary)
-                            .autocapitalization(.none)
-                        if !searchText.isEmpty {
-                            Button { searchText = "" } label: {
-                                Image(systemName: "xmark.circle.fill")
-                                    .foregroundColor(.appTextSecondary)
+                        HStack(spacing: 8) {
+                            Image(systemName: "magnifyingglass")
+                                .font(.subheadline)
+                                .foregroundColor(.appTextSecondary)
+                            TextField("Пошук за ім'ям, телефоном...", text: $searchText)
+                                .font(.subheadline)
+                                .foregroundColor(.appTextPrimary)
+                                .autocapitalization(.none)
+                            if !searchText.isEmpty {
+                                Button { searchText = "" } label: {
+                                    Image(systemName: "xmark.circle.fill")
+                                        .foregroundColor(.appTextSecondary)
+                                }
                             }
                         }
-                    }
-                    .padding(10)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.appBackground))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 10)
+                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.appCardSurface))
+                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.cardBorder, lineWidth: 1))
 
-                    HStack(spacing: 8) {
                         Button {
                             showAddClient = true
                         } label: {
-                            Label("Клієнт", systemImage: "person.badge.plus")
+                            Label("Нова клієнтка", systemImage: "plus")
                                 .font(.caption.weight(.bold))
-                                .foregroundColor(.white)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 10)
-                                .background(Capsule().fill(Color.appAccentPink))
+                                .foregroundColor(isBurgundy ? Color(red: 24/255, green: 11/255, blue: 16/255) : .white)
+                                .padding(.horizontal, 13)
+                                .padding(.vertical, 11)
+                                .background(
+                                    Capsule().fill(
+                                        isBurgundy
+                                            ? AnyShapeStyle(LinearGradient(
+                                                colors: [Color.appAccentGold, Color(red: 205/255, green: 164/255, blue: 92/255)],
+                                                startPoint: .topLeading,
+                                                endPoint: .bottomTrailing
+                                            ))
+                                            : AnyShapeStyle(Color.appAccentPink)
+                                    )
+                                )
+                                .shadow(
+                                    color: isBurgundy ? Color.appAccentGold.opacity(0.32) : .clear,
+                                    radius: 8, x: 0, y: 0
+                                )
                         }
+                    }
+                    .padding(.horizontal, 16)
 
+                    // Contacts import + Sort bar
+                    HStack(spacing: 10) {
                         Button {
                             showContactsPicker = true
                         } label: {
                             Label("З контактів iPhone", systemImage: "person.crop.circle.badge.plus")
                                 .font(.caption.weight(.semibold))
                                 .foregroundColor(.appTextPrimary)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 10)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 7)
                                 .background(Capsule().fill(Color.appCardSurface))
                                 .overlay(Capsule().stroke(Color.cardBorder, lineWidth: 1))
                         }
-                    }
 
-                    Text("Контакти підтягують ім'я, телефон, дату народження та Instagram (із профілю, URL або нотаток).")
-                        .font(.caption2)
-                        .foregroundColor(.appTextSecondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .padding(14)
-                .appCard()
-                .padding(.horizontal, 16)
+                        Spacer()
 
-                // Counter + Sort
-                HStack {
-                    Text("Всього клієнтів: \(filteredClients.count)")
-                        .font(.caption.weight(.semibold))
-                        .foregroundColor(.appTextSecondary)
-                    Spacer()
-                    Menu {
-                        Button("За алфавітом") { sortMode = "За алфавітом" }
-                        Button("За сумою") { sortMode = "За сумою" }
-                        Button("За візитами") { sortMode = "За візитами" }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text(sortMode)
-                            Image(systemName: "arrow.up.arrow.down")
-                        }
-                        .font(.caption.weight(.semibold))
-                        .foregroundColor(.appTextPrimary)
-                    }
-                }
-                .padding(.horizontal, 18)
-
-                // Client Cards
-                if filteredClients.isEmpty {
-                    let isSearching = !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                    VStack(spacing: 8) {
-                        Image(systemName: isSearching ? "magnifyingglass" : "person.2.slash")
-                            .font(.system(size: 28))
-                            .foregroundColor(.appAccentPink.opacity(0.65))
-                        Text(isSearching ? "Нікого не знайдено" : "Клієнток ще немає")
-                            .font(.headline)
-                            .foregroundColor(.appTextPrimary)
-                        Text(isSearching
-                             ? "Спробуйте інше ім'я, номер або @instagram."
-                             : "Натисніть «+ Клієнт» або «З контактів iPhone».")
-                            .font(.caption)
+                        Menu {
+                            Button("За алфавітом") { sortMode = "За алфавітом" }
+                            Button("За сумою") { sortMode = "За сумою" }
+                            Button("За візитами") { sortMode = "За візитами" }
+                        } label: {
+                            HStack(spacing: 4) {
+                                Text(sortMode)
+                                Image(systemName: "arrow.up.arrow.down")
+                            }
+                            .font(.caption.weight(.semibold))
                             .foregroundColor(.appTextSecondary)
-                            .multilineTextAlignment(.center)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(32)
-                    .appCard()
-                    .padding(.horizontal, 16)
-                } else {
-                    VStack(spacing: 10) {
-                        ForEach(Array(filteredClients.enumerated()), id: \.element.id) { idx, client in
-                            ClientCardRow(
-                                store: store,
-                                client: client,
-                                avatarColor: Color.avatarPalette[idx % Color.avatarPalette.count],
-                                onTapEdit: { editingClient = client },
-                                onTapBook: onBookClient
-                            )
                         }
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, 18)
+
+                    // Client Cards
+                    if filteredClients.isEmpty {
+                        let isSearching = !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                        VStack(spacing: 8) {
+                            Image(systemName: isSearching ? "magnifyingglass" : "person.2.slash")
+                                .font(.system(size: 28))
+                                .foregroundColor(.appAccentPink.opacity(0.65))
+                            Text(isSearching ? "Нікого не знайдено" : "Клієнток ще немає")
+                                .font(.headline)
+                                .foregroundColor(.appTextPrimary)
+                            Text(isSearching
+                                 ? "Спробуйте інше ім'я, номер або @instagram."
+                                 : "Натисніть «+ Нова клієнтка» або «З контактів iPhone».")
+                                .font(.caption)
+                                .foregroundColor(.appTextSecondary)
+                                .multilineTextAlignment(.center)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(32)
+                        .appCard()
+                        .padding(.horizontal, 16)
+                    } else {
+                        VStack(spacing: 10) {
+                            ForEach(Array(filteredClients.enumerated()), id: \.element.id) { idx, client in
+                                ClientCardRow(
+                                    store: store,
+                                    client: client,
+                                    avatarColor: Color.avatarPalette[idx % Color.avatarPalette.count],
+                                    onTapEdit: { editingClient = client },
+                                    onTapBook: onBookClient
+                                )
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                    }
                 }
+                .padding(.top, 12)
+                .padding(.bottom, 84)
             }
-            .padding(.vertical, 14)
+            .background(Color.appBackground.ignoresSafeArea())
+
+            // Floating "+" button
+            Button {
+                showAddClient = true
+            } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 24, weight: .semibold))
+                    .foregroundColor(.white)
+                    .frame(width: 56, height: 56)
+                    .background(
+                        Circle().fill(
+                            isBurgundy
+                                ? AnyShapeStyle(LinearGradient(
+                                    colors: [
+                                        Color(red: 214/255, green: 102/255, blue: 134/255),
+                                        Color(red: 178/255, green: 72/255, blue: 106/255)
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ))
+                                : AnyShapeStyle(Color.appAccentPink)
+                        )
+                    )
+                    .overlay(
+                        Circle().stroke(
+                            isBurgundy ? Color.appAccentGold.opacity(0.85) : Color.white.opacity(0.25),
+                            lineWidth: 1.4
+                        )
+                    )
+                    .shadow(
+                        color: isBurgundy
+                            ? Color(red: 216/255, green: 104/255, blue: 137/255).opacity(0.55)
+                            : Color.appAccentPink.opacity(0.35),
+                        radius: 10, x: 0, y: 4
+                    )
+            }
+            .padding(.trailing, 20)
+            .padding(.bottom, 18)
         }
-        .background(Color.appBackground.ignoresSafeArea())
         .sheet(isPresented: $showAddClient) {
             ClientEditorSheet(store: store, existing: nil)
         }
@@ -181,27 +233,34 @@ struct ClientsView: View {
         }
     }
 
-    private func segmentButton(title: String, count: Int?, index: Int) -> some View {
+    private func segmentButton(title: String, index: Int) -> some View {
         let active = filterIndex == index
         return Button {
             filterIndex = index
         } label: {
-            HStack(spacing: 4) {
-                Text(title)
-                    .font(.caption.weight(.semibold))
-                if let count = count {
-                    Text("\(count)")
-                        .font(.caption2.weight(.bold))
-                        .foregroundColor(active ? .appAccentPink : .white)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 1)
-                        .background(Capsule().fill(active ? Color.appCardSurface : Color.appAccentPink))
-                }
-            }
-            .foregroundColor(active ? .white : Color.appTextPrimary)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 8)
-            .background(RoundedRectangle(cornerRadius: 12).fill(active ? Color.appAccentPink : Color.clear))
+            Text(title)
+                .font(.caption.weight(active ? .bold : .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.82)
+                .foregroundColor(active ? .white : (isBurgundy ? Color.appTextSecondary : Color.appTextPrimary))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .padding(.horizontal, 4)
+                .background(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(
+                            active
+                                ? (isBurgundy ? Color(red: 92/255, green: 56/255, blue: 70/255) : Color.appAccentPink)
+                                : Color.clear
+                        )
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(
+                            (active && isBurgundy) ? Color.appAccentPink.opacity(0.65) : Color.clear,
+                            lineWidth: 1
+                        )
+                )
         }
     }
 }
@@ -213,16 +272,57 @@ struct ClientCardRow: View {
     var onTapEdit: () -> Void
     var onTapBook: () -> Void
 
+    private var isBurgundy: Bool {
+        ThemeManager.shared.current == .burgundy
+    }
+
+    private var lastCompletedDate: Date? {
+        store.appointments
+            .filter { $0.clientId == client.id && ($0.status == .completed || $0.isPaid) }
+            .map { $0.date }
+            .max()
+    }
+
+    private var correctionDaysAgo: Int? {
+        guard let last = lastCompletedDate else { return nil }
+        let cal = Calendar.current
+        let now = Date()
+        let days = cal.dateComponents([.day], from: last, to: now).day ?? 0
+        let hasFuture = store.appointments.contains {
+            $0.clientId == client.id && $0.status == .scheduled && $0.date >= cal.startOfDay(for: now)
+        }
+        return (days >= 21 && !hasFuture) ? days : nil
+    }
+
+    private var lastVisitShortString: String? {
+        guard let last = lastCompletedDate else { return nil }
+        let df = DateFormatter()
+        df.locale = Locale(identifier: "uk_UA")
+        df.dateFormat = "d MMM"
+        return df.string(from: last)
+    }
+
     var body: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 12) {
                 Circle()
-                    .fill(avatarColor)
+                    .fill(
+                        isBurgundy
+                            ? AnyShapeStyle(LinearGradient(
+                                colors: [
+                                    Color(red: 214/255, green: 102/255, blue: 134/255),
+                                    Color(red: 178/255, green: 72/255, blue: 106/255)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ))
+                            : AnyShapeStyle(avatarColor)
+                    )
                     .frame(width: 44, height: 44)
                     .overlay(
                         Text(client.initials)
                             .font(.subheadline.weight(.bold))
-                            .foregroundColor(.appTextPrimary)
+                            .foregroundColor(isBurgundy ? .white : Color(red: 31/255, green: 26/255, blue: 29/255))
                     )
 
                 VStack(alignment: .leading, spacing: 3) {
@@ -239,40 +339,70 @@ struct ClientCardRow: View {
 
                 Spacer()
 
-                VStack(alignment: .trailing, spacing: 3) {
-                    Text("\(store.visitCount(for: client.id)) віз.")
+                Button(action: onTapEdit) {
+                    Image(systemName: "pencil")
                         .font(.caption.weight(.semibold))
-                        .foregroundColor(.appTextPrimary)
-                    let spent = store.totalSpent(for: client.id)
-                    Text(spent.uahString)
-                        .font(.caption.weight(.bold))
-                        .foregroundColor(spent > 0 ? .appGreen : .appTextSecondary)
+                        .foregroundColor(.appTextSecondary)
+                        .padding(7)
+                        .background(Circle().fill(Color.appBackground))
+                        .overlay(Circle().stroke(Color.cardBorder, lineWidth: 0.8))
                 }
             }
             .contentShape(Rectangle())
             .onTapGesture { onTapEdit() }
+
+            // Stats line: "12 візитів • 4 800 ₴ • Останній: 28 груд."
+            let visits = store.visitCount(for: client.id)
+            let spent = store.totalSpent(for: client.id)
+            let lastStr = lastVisitShortString.map { " • Останній: \($0)" } ?? ""
+            Text("\(visits) візитів • \(spent.uahString)\(lastStr)")
+                .font(.caption)
+                .foregroundColor(.appTextPrimary.opacity(0.92))
+
+            if let days = correctionDaysAgo {
+                Label("Корекція: \(days) дн. тому", systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption.weight(.semibold))
+                    .foregroundColor(isBurgundy ? Color(red: 255/255, green: 138/255, blue: 101/255) : .orange)
+            }
+
+            if client.isWaiting {
+                Text("Очікування (лист)")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundColor(.appAccentGoldText)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(Capsule().fill(Color.appAccentGoldSoft))
+                    .overlay(Capsule().stroke(Color.appAccentGold.opacity(0.45), lineWidth: 0.8))
+            }
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     Button(action: onTapBook) {
                         Label("Записати", systemImage: "calendar.badge.plus")
                             .font(.caption.weight(.semibold))
-                            .foregroundColor(.white)
+                            .foregroundColor(isBurgundy ? Color(red: 238/255, green: 175/255, blue: 190/255) : .white)
                             .padding(.horizontal, 12)
-                            .padding(.vertical, 7)
-                            .background(Capsule().fill(Color.appAccentPink))
+                            .padding(.vertical, 6)
+                            .background(Capsule().fill(isBurgundy ? Color.appAccentPinkSoft : Color.appAccentPink))
+                            .overlay(
+                                Capsule().stroke(
+                                    isBurgundy ? Color.appAccentPink.opacity(0.45) : Color.clear,
+                                    lineWidth: 1
+                                )
+                            )
                     }
 
                     if !client.instagram.isEmpty {
                         Button {
                             store.openInstagram(username: client.instagram)
                         } label: {
-                            Label("Insta", systemImage: "camera")
+                            Label("Instagram", systemImage: "camera")
                                 .font(.caption.weight(.semibold))
-                                .foregroundColor(.appAccentPink)
+                                .foregroundColor(isBurgundy ? .appTextPrimary : .appAccentPink)
                                 .padding(.horizontal, 11)
-                                .padding(.vertical, 7)
-                                .background(Capsule().fill(Color.appAccentPinkSoft))
+                                .padding(.vertical, 6)
+                                .background(Capsule().fill(isBurgundy ? Color.appBackground.opacity(0.85) : Color.appAccentPinkSoft))
+                                .overlay(Capsule().stroke(isBurgundy ? Color.cardBorder : Color.clear, lineWidth: 1))
                         }
                     }
 
@@ -282,28 +412,21 @@ struct ClientCardRow: View {
                         } label: {
                             Label("Viber", systemImage: "bubble.left")
                                 .font(.caption.weight(.semibold))
-                                .foregroundColor(Color.purple)
+                                .foregroundColor(isBurgundy ? Color(red: 205/255, green: 168/255, blue: 255/255) : Color.purple)
                                 .padding(.horizontal, 11)
-                                .padding(.vertical, 7)
-                                .background(Capsule().fill(Color.purple.opacity(0.1)))
+                                .padding(.vertical, 6)
+                                .background(Capsule().fill(Color.purple.opacity(isBurgundy ? 0.22 : 0.10)))
+                                .overlay(Capsule().stroke(Color.purple.opacity(isBurgundy ? 0.38 : 0), lineWidth: 1))
                         }
                         Button {
                             store.callClient(phone: client.phone)
                         } label: {
                             Image(systemName: "phone")
                                 .font(.caption.weight(.semibold))
-                                .foregroundColor(.appGreen)
+                                .foregroundColor(.appGreenText)
                                 .padding(7)
-                                .background(Circle().fill(Color.appGreen.opacity(0.12)))
+                                .background(Circle().fill(Color.appGreen.opacity(isBurgundy ? 0.20 : 0.12)))
                         }
-                    }
-
-                    Button(action: onTapEdit) {
-                        Image(systemName: "pencil")
-                            .font(.caption.weight(.semibold))
-                            .foregroundColor(.appTextSecondary)
-                            .padding(7)
-                            .background(Circle().fill(Color.appBackground))
                     }
                 }
                 .padding(.vertical, 1)

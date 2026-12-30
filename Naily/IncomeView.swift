@@ -65,6 +65,10 @@ struct IncomeView: View {
         }
     }
 
+    private var isBurgundy: Bool {
+        ThemeManager.shared.current == .burgundy
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
@@ -76,46 +80,75 @@ struct IncomeView: View {
                             period = p
                         } label: {
                             Text(p)
-                                .font(.caption.weight(.semibold))
-                                .foregroundColor(active ? .white : Color.appTextPrimary)
+                                .font(.caption.weight(active ? .bold : .semibold))
+                                .foregroundColor(active ? .white : (isBurgundy ? Color.appTextSecondary : Color.appTextPrimary))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 8)
-                                .background(RoundedRectangle(cornerRadius: 12).fill(active ? Color.appAccentPink : Color.clear))
+                                .background(
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .fill(
+                                            active
+                                                ? (isBurgundy ? Color(red: 56/255, green: 26/255, blue: 38/255) : Color.appAccentPink)
+                                                : Color.clear
+                                        )
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .stroke(
+                                            (active && isBurgundy) ? Color.appAccentPink.opacity(0.85) : Color.clear,
+                                            lineWidth: 1.2
+                                        )
+                                )
+                                .shadow(
+                                    color: (active && isBurgundy) ? Color.appAccentPink.opacity(0.32) : .clear,
+                                    radius: 6, x: 0, y: 0
+                                )
                         }
                     }
                 }
-                .padding(5)
-                .background(RoundedRectangle(cornerRadius: 16).fill(Color.appCardSurface))
-                .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.cardBorder, lineWidth: 1))
+                .padding(4)
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.appCardSurface))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.cardBorder, lineWidth: 1))
                 .padding(.horizontal, 16)
 
-                // 2. 2x2 KPI Grid
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                    KPICard(
-                        title: "ЗАРОБЛЕНО (ФАКТ)",
-                        value: earnedTotal.uahString,
-                        sub: "\(completedApps.count) виконаних",
-                        color: .appGreen
-                    )
-                    KPICard(
-                        title: "ОЧІКУЄТЬСЯ",
-                        value: expectedTotal.uahString,
-                        sub: "\(scheduledApps.count) запланованих",
-                        color: .appAccentGoldText
-                    )
-                    KPICard(
-                        title: "ЧИСТИЙ ПРИБУТОК",
-                        value: netProfit.uahString,
-                        sub: "Витрати: \(expensesTotal.uahString)",
-                        color: .appTextPrimary,
-                        isGold: true
-                    )
-                    KPICard(
-                        title: "СЕРЕДНІЙ ЧЕК",
-                        value: averageCheck.uahString,
-                        sub: "💳 \(Int(cardTotal)) • 💵 \(Int(cashTotal))",
-                        color: .appTextPrimary
-                    )
+                // 2. KPI Cards (2 top + full-width Net Profit gold card)
+                VStack(spacing: 12) {
+                    HStack(spacing: 12) {
+                        KPICard(
+                            title: "ЗАРОБЛЕНО (ФАКТ)",
+                            value: earnedTotal.uahString,
+                            sub: "\(completedApps.count) виконаних візитів",
+                            color: .appGreenText
+                        )
+                        KPICard(
+                            title: "ОЧІКУЄТЬСЯ",
+                            value: expectedTotal.uahString,
+                            sub: "\(scheduledApps.count) запланованих",
+                            color: isBurgundy ? .appAccentGold : .appAccentGoldText
+                        )
+                    }
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("ЧИСТИЙ ПРИБУТОК")
+                            .font(.caption2.weight(.bold))
+                            .foregroundColor(.appAccentGoldText)
+                        Text(netProfit.uahString)
+                            .font(.title2.weight(.bold))
+                            .foregroundColor(netProfit >= 0 ? .appGreenText : .appOverlapRed)
+                        Text("Витрати: \(expensesTotal.uahString) • Сер. чек: \(averageCheck.uahString)")
+                            .font(.caption)
+                            .foregroundColor(.appTextSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                        if cardTotal > 0 || cashTotal > 0 {
+                            Text("💳 \(Int(cardTotal)) ₴ • 💵 \(Int(cashTotal)) ₴")
+                                .font(.caption2.weight(.medium))
+                                .foregroundColor(.appTextSecondary.opacity(0.9))
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(14)
+                    .appCard(isGold: true, cornerRadius: 18)
                 }
                 .padding(.horizontal, 16)
 
@@ -131,10 +164,20 @@ struct IncomeView: View {
                                 let active = chartMode == m
                                 Button(m) { chartMode = m }
                                     .font(.caption2.weight(.semibold))
-                                    .foregroundColor(active ? .white : Color.appTextSecondary)
+                                    .foregroundColor(
+                                        active
+                                            ? (isBurgundy ? Color(red: 24/255, green: 11/255, blue: 16/255) : .white)
+                                            : Color.appTextSecondary
+                                    )
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 5)
-                                    .background(Capsule().fill(active ? Color.appTextPrimary : Color.appBackground))
+                                    .background(
+                                        Capsule().fill(
+                                            active
+                                                ? (isBurgundy ? Color.appAccentGold : Color.appTextPrimary)
+                                                : Color.appBackground
+                                        )
+                                    )
                             }
                         }
                     }
@@ -146,30 +189,66 @@ struct IncomeView: View {
                                 .foregroundColor(.appTextSecondary)
                                 .frame(maxWidth: .infinity, minHeight: 110)
                         } else {
-                            let maxVal = max(dailyChartData.map { max($0.completed, $0.scheduled) }.max() ?? 1, 1)
+                            let maxVal = max(dailyChartData.map { $0.completed + $0.scheduled }.max() ?? 1, 1)
                             HStack(alignment: .bottom, spacing: 8) {
                                 ForEach(Array(dailyChartData.enumerated()), id: \.offset) { _, bar in
+                                    let total = bar.completed + bar.scheduled
+                                    let isCompletedDominant = bar.completed >= bar.scheduled && bar.completed > 0
                                     VStack(spacing: 4) {
-                                        let h = max(CGFloat((bar.completed + bar.scheduled) / maxVal) * 115, 4)
-                                        RoundedRectangle(cornerRadius: 6)
-                                            .fill(bar.completed >= bar.scheduled && bar.completed > 0 ? Color.appAccentPink : Color.appOchre)
+                                        Text("\(Int(total.rounded()))")
+                                            .font(.system(size: 9, weight: .semibold))
+                                            .foregroundColor(.appTextSecondary)
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.75)
+
+                                        let h = max(CGFloat(total / maxVal) * 100, 6)
+                                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                            .fill(
+                                                isCompletedDominant
+                                                    ? LinearGradient(
+                                                        colors: [
+                                                            isBurgundy ? Color(red: 224/255, green: 108/255, blue: 140/255) : Color.appAccentPink,
+                                                            isBurgundy ? Color(red: 168/255, green: 62/255, blue: 94/255) : Color.appAccentPink.opacity(0.8)
+                                                        ],
+                                                        startPoint: .top,
+                                                        endPoint: .bottom
+                                                    )
+                                                    : LinearGradient(
+                                                        colors: [
+                                                            isBurgundy ? Color.appAccentGold : Color.appOchre,
+                                                            isBurgundy ? Color(red: 175/255, green: 128/255, blue: 56/255) : Color.appOchre.opacity(0.8)
+                                                        ],
+                                                        startPoint: .top,
+                                                        endPoint: .bottom
+                                                    )
+                                            )
+                                            .overlay(
+                                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                                    .stroke(
+                                                        isBurgundy
+                                                            ? (isCompletedDominant ? Color(red: 242/255, green: 148/255, blue: 172/255).opacity(0.5) : Color.appAccentGold.opacity(0.6))
+                                                            : Color.clear,
+                                                        lineWidth: 0.8
+                                                    )
+                                            )
                                             .frame(height: h)
+
                                         Text(bar.label)
-                                            .font(.system(size: 9))
+                                            .font(.system(size: 9, weight: .medium))
                                             .foregroundColor(.appTextSecondary)
                                     }
                                     .frame(maxWidth: .infinity)
                                 }
                             }
-                            .frame(height: 140, alignment: .bottom)
+                            .frame(height: 142, alignment: .bottom)
 
                             HStack(spacing: 14) {
                                 HStack(spacing: 4) {
-                                    RoundedRectangle(cornerRadius: 3).fill(Color.appAccentPink).frame(width: 10, height: 10)
+                                    RoundedRectangle(cornerRadius: 3).fill(isBurgundy ? Color(red: 214/255, green: 102/255, blue: 134/255) : Color.appAccentPink).frame(width: 10, height: 10)
                                     Text("Виконано").font(.caption2).foregroundColor(.appTextSecondary)
                                 }
                                 HStack(spacing: 4) {
-                                    RoundedRectangle(cornerRadius: 3).fill(Color.appOchre).frame(width: 10, height: 10)
+                                    RoundedRectangle(cornerRadius: 3).fill(isBurgundy ? Color.appAccentGold : Color.appOchre).frame(width: 10, height: 10)
                                     Text("Заплановано").font(.caption2).foregroundColor(.appTextSecondary)
                                 }
                             }
@@ -195,10 +274,16 @@ struct IncomeView: View {
                         } label: {
                             Text("+ Витрата")
                                 .font(.caption.weight(.semibold))
-                                .foregroundColor(.appAccentPink)
-                                .padding(.horizontal, 10)
+                                .foregroundColor(isBurgundy ? Color(red: 238/255, green: 175/255, blue: 190/255) : .appAccentPink)
+                                .padding(.horizontal, 11)
                                 .padding(.vertical, 5)
                                 .background(Capsule().fill(Color.appAccentPinkSoft))
+                                .overlay(
+                                    Capsule().stroke(
+                                        isBurgundy ? Color.appAccentPink.opacity(0.45) : Color.clear,
+                                        lineWidth: 1
+                                    )
+                                )
                         }
                     }
 
@@ -215,7 +300,7 @@ struct IncomeView: View {
                                 Spacer()
                                 Text("-\(exp.amount.uahString)")
                                     .font(.subheadline.weight(.semibold))
-                                    .foregroundColor(.red)
+                                    .foregroundColor(isBurgundy ? Color(red: 255/255, green: 118/255, blue: 118/255) : .red)
                                 Button {
                                     store.deleteExpense(exp)
                                 } label: {

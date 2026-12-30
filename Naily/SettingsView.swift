@@ -19,6 +19,15 @@ struct SettingsView: View {
     @State private var shareURL: URL? = nil
     @State private var showResetConfirm = false
 
+    @State private var expandProfile = false
+    @State private var expandServices = false
+    @State private var expandTemplate = false
+    @State private var expandTheme = true
+
+    private var isBurgundy: Bool {
+        themeManager.current == .burgundy
+    }
+
     private var templateVariables: [String] {
         ["{ім'я}", "{дата}", "{час}", "{послуга}", "{ціна}", "{адреса}"]
     }
@@ -31,46 +40,71 @@ struct SettingsView: View {
         return chars.isEmpty ? "N" : chars.joined()
     }
 
-    private func statPill(value: String, label: String) -> some View {
-        VStack(spacing: 2) {
-            Text(value)
-                .font(.subheadline.weight(.bold))
+    private func statPill(icon: String, value: String, label: String) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: icon)
+                .font(.caption2.weight(.semibold))
+                .foregroundColor(.appAccentGoldText)
+            Text("\(value) \(label)")
+                .font(.caption2.weight(.semibold))
                 .foregroundColor(.appTextPrimary)
-            Text(label)
-                .font(.caption2)
-                .foregroundColor(.appTextSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 8)
+        .padding(.vertical, 7)
+        .padding(.horizontal, 6)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.appCardSurface.opacity(0.96)))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.cardBorder, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.appAccentGold.opacity(isBurgundy ? 0.35 : 0.25), lineWidth: 1))
+    }
+
+    private func sectionHeader(_ title: String) -> some View {
+        Text(title)
+            .font(.caption.weight(.semibold))
+            .foregroundColor(.appTextSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 20)
+            .padding(.top, 4)
     }
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 14) {
+            VStack(spacing: 12) {
                 // Personal Account Hero Card
                 VStack(spacing: 12) {
-                    HStack(spacing: 12) {
+                    HStack(spacing: 14) {
                         ZStack {
                             Circle()
                                 .fill(
-                                    LinearGradient(
-                                        colors: [Color.appAccentPink, Color.appAccentGold],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
+                                    isBurgundy
+                                        ? LinearGradient(
+                                            colors: [
+                                                Color(red: 214/255, green: 102/255, blue: 134/255),
+                                                Color(red: 178/255, green: 72/255, blue: 106/255)
+                                            ],
+                                            startPoint: .topLeading,
+                                            endPoint: .bottomTrailing
+                                        )
+                                        : LinearGradient(
+                                            colors: [Color.appAccentPink, Color.appAccentGold],
+                                            startPoint: .topLeading,
+                                            endPoint: .bottomTrailing
+                                        )
                                 )
-                                .frame(width: 54, height: 54)
+                                .frame(width: 58, height: 58)
+                                .overlay(
+                                    Circle().stroke(Color.appAccentGold.opacity(0.9), lineWidth: 2)
+                                )
+                                .shadow(
+                                    color: isBurgundy ? Color.appAccentGold.opacity(0.35) : .clear,
+                                    radius: 8, x: 0, y: 0
+                                )
                             Text(studioInitials)
-                                .font(.system(size: 20, weight: .bold, design: .serif))
+                                .font(.system(size: 20, weight: .bold))
                                 .foregroundColor(.white)
                         }
 
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("ОСОБИСТИЙ КАБІНЕТ")
-                                .font(.caption2.weight(.bold))
-                                .foregroundColor(.appAccentGoldText)
                             Text(store.masterName.isEmpty ? "Nailly Studio" : store.masterName)
                                 .font(.headline.weight(.bold))
                                 .foregroundColor(.appTextPrimary)
@@ -79,12 +113,13 @@ struct SettingsView: View {
                                 Button {
                                     store.openInstagram(username: store.masterInstagram)
                                 } label: {
-                                    Label("@\(store.masterInstagram)", systemImage: "camera")
+                                    Text("@\(store.masterInstagram)")
                                         .font(.caption.weight(.medium))
-                                        .foregroundColor(.appAccentPink)
+                                        .foregroundColor(isBurgundy ? .appTextSecondary : .appAccentPink)
                                 }
-                            } else if !store.masterAddress.isEmpty {
-                                Label(store.masterAddress, systemImage: "mappin.and.ellipse")
+                            }
+                            if !store.masterAddress.isEmpty {
+                                Text("Майстер нігтьового сервісу • \(store.masterAddress)")
                                     .font(.caption)
                                     .foregroundColor(.appTextSecondary)
                                     .lineLimit(1)
@@ -94,211 +129,288 @@ struct SettingsView: View {
                         Spacer()
                     }
 
-                    if !store.masterAddress.isEmpty && !store.masterInstagram.isEmpty {
-                        HStack(spacing: 6) {
-                            Image(systemName: "mappin.and.ellipse")
-                                .font(.caption)
-                                .foregroundColor(.appAccentGoldText)
-                            Text(store.masterAddress)
-                                .font(.caption)
-                                .foregroundColor(.appTextSecondary)
-                                .lineLimit(1)
-                            Spacer()
-                        }
-                    }
-
                     HStack(spacing: 8) {
-                        statPill(value: "\(store.clients.count)", label: "Клієнти")
-                        statPill(value: "\(store.appointments.filter { $0.status != .cancelled }.count)", label: "Записи")
-                        statPill(value: "\(store.services.count)", label: "Послуги")
+                        statPill(icon: "person.2.fill", value: "\(store.clients.count)", label: "клієнтки")
+                        statPill(icon: "calendar", value: "\(store.appointments.filter { $0.status != .cancelled }.count)", label: "записів")
+                        statPill(icon: "shippingbox.fill", value: "\(store.services.count)", label: "послуг")
                     }
                 }
                 .padding(14)
                 .appCard(isGold: true, cornerRadius: 20)
                 .padding(.horizontal, 16)
 
-                // Theme selector
-                VStack(alignment: .leading, spacing: 10) {
-                    Label("Тема оформлення", systemImage: "paintpalette")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundColor(.appTextPrimary)
+                // ОСНОВНЕ
+                sectionHeader("ОСНОВНЕ")
 
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 10) {
-                            ForEach(AppTheme.allCases) { theme in
-                                let active = themeManager.current == theme
-                                Button {
-                                    withAnimation(.easeInOut(duration: 0.25)) {
-                                        themeManager.current = theme
-                                    }
-                                    store.showToast("Тема: \(theme.title)")
-                                } label: {
-                                    VStack(spacing: 6) {
-                                        ZStack {
-                                            Circle()
-                                                .fill(
-                                                    LinearGradient(
-                                                        colors: [theme.accent, theme.gold],
-                                                        startPoint: .topLeading,
-                                                        endPoint: .bottomTrailing
-                                                    )
-                                                )
-                                                .frame(width: 38, height: 38)
-                                            if active {
-                                                Image(systemName: "checkmark")
-                                                    .font(.system(size: 14, weight: .bold))
-                                                    .foregroundColor(.white)
-                                            }
-                                        }
-                                        Text(theme.title)
-                                            .font(.caption2.weight(active ? .bold : .regular))
-                                            .foregroundColor(active ? .appTextPrimary : .appTextSecondary)
-                                            .lineLimit(1)
-                                    }
-                                    .frame(width: 82)
-                                    .padding(.vertical, 8)
-                                    .padding(.horizontal, 4)
-                                    .background(
-                                        RoundedRectangle(cornerRadius: 14)
-                                            .fill(active ? theme.accentSoft : (themeManager.current == .burgundy ? Color(red: 46/255, green: 20/255, blue: 32/255) : theme.background))
-                                    )
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 14)
-                                            .stroke(active ? theme.accent : theme.cardBorder, lineWidth: active ? 1.5 : 1)
-                                    )
-                                }
-                                .buttonStyle(.plain)
+                VStack(spacing: 0) {
+                    // Профіль майстра
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) { expandProfile.toggle() }
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "storefront")
+                                .font(.subheadline)
+                                .foregroundColor(.appAccentPink)
+                                .frame(width: 24)
+                            Text("Профіль майстра")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundColor(.appTextPrimary)
+                            Spacer()
+                            Image(systemName: expandProfile ? "chevron.down" : "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(.appTextSecondary)
+                        }
+                        .padding(14)
+                    }
+
+                    if expandProfile {
+                        VStack(alignment: .leading, spacing: 10) {
+                            fieldRow(title: "Ім'я / назва студії", text: $masterName)
+                            fieldRow(title: "Адреса / місто (для нагадувань)", text: $masterAddress)
+                            fieldRow(title: "Робочий Instagram (без @)", text: $masterInstagram)
+
+                            Button("Зберегти профіль") {
+                                store.saveProfile(name: masterName, address: masterAddress, instagram: masterInstagram)
+                                masterInstagram = store.masterInstagram
                             }
-                        }
-                    }
-                }
-                .padding(14)
-                .appCard()
-                .padding(.horizontal, 16)
-
-                // Profile
-                VStack(alignment: .leading, spacing: 10) {
-                    Label("Профіль майстра", systemImage: "storefront")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundColor(.appTextPrimary)
-
-                    fieldRow(title: "Ім'я / назва студії", text: $masterName)
-                    fieldRow(title: "Адреса (підставляється в нагадування)", text: $masterAddress)
-                    fieldRow(title: "Робочий Instagram (без @)", text: $masterInstagram)
-
-                    Button("Зберегти профіль") {
-                        store.saveProfile(name: masterName, address: masterAddress, instagram: masterInstagram)
-                        masterInstagram = store.masterInstagram
-                    }
-                    .font(.subheadline.weight(.bold))
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                    .background(Capsule().fill(Color.appAccentPink))
-                }
-                .padding(14)
-                .appCard()
-                .padding(.horizontal, 16)
-
-                // Reminder template
-                VStack(alignment: .leading, spacing: 10) {
-                    Label("Шаблон нагадування", systemImage: "text.bubble")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundColor(.appTextPrimary)
-
-                    TextEditor(text: $reminderTemplate)
-                    .scrollContentBackground(.hidden)
-                    .foregroundColor(.appTextPrimary)
-                        .frame(height: 100)
-                        .padding(6)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Color.appBackground))
-                        .foregroundColor(.appTextPrimary)
-
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 6) {
-                            ForEach(templateVariables, id: \.self) { variable in
-                                Button {
-                                    reminderTemplate += (reminderTemplate.isEmpty || reminderTemplate.hasSuffix(" ") ? "" : " ") + variable
-                                } label: {
-                                    Text(variable)
-                                        .font(.caption2.weight(.semibold))
-                                        .foregroundColor(.appAccentPink)
-                                        .padding(.horizontal, 9)
-                                        .padding(.vertical, 5)
-                                        .background(Capsule().fill(Color.appAccentPinkSoft))
-                                }
-                            }
-                        }
-                    }
-
-                    HStack(spacing: 10) {
-                        Button("Зберегти шаблон") {
-                            store.reminderTemplate = reminderTemplate
-                            store.showToast("Шаблон збережено")
-                        }
-                        .font(.caption.weight(.bold))
-                        .foregroundColor(ThemeManager.shared.current == .burgundy ? Color(red: 24/255, green: 11/255, blue: 16/255) : .white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        .background(Capsule().fill(ThemeManager.shared.current == .burgundy ? Color.appAccentGold : Color.appTextPrimary))
-
-                        Button("Стандартний") {
-                            store.resetReminderTemplate()
-                            reminderTemplate = store.reminderTemplate
-                        }
-                        .font(.caption.weight(.semibold))
-                        .foregroundColor(.appTextPrimary)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                        .background(Capsule().fill(Color.appCardSurface))
-                        .overlay(Capsule().stroke(Color.cardBorder, lineWidth: 1))
-                    }
-                }
-                .padding(14)
-                .appCard()
-                .padding(.horizontal, 16)
-
-                // Price list
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Label("Прайс-лист послуг", systemImage: "checklist")
                             .font(.subheadline.weight(.bold))
-                            .foregroundColor(.appTextPrimary)
-                        Spacer()
-                        Button("+ Послуга") {
-                            showAddService = true
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 11)
+                            .background(Capsule().fill(Color.appAccentPink))
                         }
-                        .font(.caption.weight(.semibold))
-                        .foregroundColor(.appAccentPink)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Capsule().fill(Color.appAccentPinkSoft))
+                        .padding(.horizontal, 14)
+                        .padding(.bottom, 14)
                     }
 
-                    if store.services.isEmpty {
-                        Text("Додайте свої послуги та ціни.")
-                            .font(.caption)
-                            .foregroundColor(.appTextSecondary)
-                    } else {
-                        ForEach(store.services) { srv in
+                    Divider().overlay(Color.cardBorder).padding(.leading, 50)
+
+                    // Прайс-лист послуг
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) { expandServices.toggle() }
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "list.bullet.rectangle")
+                                .font(.subheadline)
+                                .foregroundColor(.appAccentPink)
+                                .frame(width: 24)
+                            Text("Прайс-лист послуг (\(store.services.count))")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundColor(.appTextPrimary)
+                            Spacer()
+                            Image(systemName: expandServices ? "chevron.down" : "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(.appTextSecondary)
+                        }
+                        .padding(14)
+                    }
+
+                    if expandServices {
+                        VStack(alignment: .leading, spacing: 8) {
                             HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(srv.name)
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundColor(.appTextPrimary)
-                                    Text("\(srv.durationMinutes) хв")
-                                        .font(.caption2)
-                                        .foregroundColor(.appTextSecondary)
-                                }
                                 Spacer()
-                                Text(srv.price.uahString)
-                                    .font(.subheadline.weight(.bold))
-                                    .foregroundColor(.appAccentPink)
+                                Button("+ Послуга") {
+                                    showAddService = true
+                                }
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(isBurgundy ? Color(red: 238/255, green: 175/255, blue: 190/255) : .appAccentPink)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(Capsule().fill(Color.appAccentPinkSoft))
                             }
-                            .padding(10)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(Color.appBackground))
-                            .contentShape(Rectangle())
-                            .onTapGesture { editingService = srv }
+
+                            if store.services.isEmpty {
+                                Text("Додайте свої послуги та ціни.")
+                                    .font(.caption)
+                                    .foregroundColor(.appTextSecondary)
+                            } else {
+                                ForEach(store.services) { srv in
+                                    HStack {
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(srv.name)
+                                                .font(.subheadline.weight(.semibold))
+                                                .foregroundColor(.appTextPrimary)
+                                            Text("\(srv.durationMinutes) хв")
+                                                .font(.caption2)
+                                                .foregroundColor(.appTextSecondary)
+                                        }
+                                        Spacer()
+                                        Text(srv.price.uahString)
+                                            .font(.subheadline.weight(.bold))
+                                            .foregroundColor(.appAccentPink)
+                                    }
+                                    .padding(10)
+                                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.appBackground))
+                                    .contentShape(Rectangle())
+                                    .onTapGesture { editingService = srv }
+                                }
+                            }
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.bottom, 14)
+                    }
+
+                    Divider().overlay(Color.cardBorder).padding(.leading, 50)
+
+                    // Шаблон нагадування
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) { expandTemplate.toggle() }
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "text.bubble")
+                                .font(.subheadline)
+                                .foregroundColor(.appAccentPink)
+                                .frame(width: 24)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Шаблон нагадування")
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundColor(.appTextPrimary)
+                                Text(reminderTemplate.replacingOccurrences(of: "\n", with: " "))
+                                    .font(.caption2)
+                                    .foregroundColor(.appTextSecondary)
+                                    .lineLimit(1)
+                            }
+                            Spacer()
+                            Image(systemName: expandTemplate ? "chevron.down" : "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(.appTextSecondary)
+                        }
+                        .padding(14)
+                    }
+
+                    if expandTemplate {
+                        VStack(alignment: .leading, spacing: 10) {
+                            TextEditor(text: $reminderTemplate)
+                                .scrollContentBackground(.hidden)
+                                .foregroundColor(.appTextPrimary)
+                                .frame(height: 100)
+                                .padding(6)
+                                .background(RoundedRectangle(cornerRadius: 12).fill(Color.appBackground))
+
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 6) {
+                                    ForEach(templateVariables, id: \.self) { variable in
+                                        Button {
+                                            reminderTemplate += (reminderTemplate.isEmpty || reminderTemplate.hasSuffix(" ") ? "" : " ") + variable
+                                        } label: {
+                                            Text(variable)
+                                                .font(.caption2.weight(.semibold))
+                                                .foregroundColor(.appAccentPink)
+                                                .padding(.horizontal, 9)
+                                                .padding(.vertical, 5)
+                                                .background(Capsule().fill(Color.appAccentPinkSoft))
+                                        }
+                                    }
+                                }
+                            }
+
+                            HStack(spacing: 10) {
+                                Button("Зберегти шаблон") {
+                                    store.reminderTemplate = reminderTemplate
+                                    store.showToast("Шаблон збережено")
+                                }
+                                .font(.caption.weight(.bold))
+                                .foregroundColor(isBurgundy ? Color(red: 24/255, green: 11/255, blue: 16/255) : .white)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 10)
+                                .background(Capsule().fill(isBurgundy ? Color.appAccentGold : Color.appTextPrimary))
+
+                                Button("Стандартний") {
+                                    store.resetReminderTemplate()
+                                    reminderTemplate = store.reminderTemplate
+                                }
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(.appTextPrimary)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 10)
+                                .background(Capsule().fill(Color.appCardSurface))
+                                .overlay(Capsule().stroke(Color.cardBorder, lineWidth: 1))
+                            }
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.bottom, 14)
+                    }
+                }
+                .appCard()
+                .padding(.horizontal, 16)
+
+                // СВІТЛІШЕ / ТЕМА
+                sectionHeader("СВІТЛІШЕ / ТЕМА")
+
+                VStack(alignment: .leading, spacing: 10) {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) { expandTheme.toggle() }
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "paintpalette")
+                                .font(.subheadline)
+                                .foregroundColor(.appAccentPink)
+                                .frame(width: 24)
+                            Text("Тема оформлення")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundColor(.appTextPrimary)
+                            Spacer()
+                            Text(themeManager.current.title)
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(isBurgundy ? Color(red: 238/255, green: 175/255, blue: 190/255) : .appAccentPink)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 4)
+                                .background(Capsule().fill(Color.appAccentPinkSoft))
+                                .overlay(Capsule().stroke(isBurgundy ? Color.appAccentPink.opacity(0.45) : Color.clear, lineWidth: 0.8))
+                            Image(systemName: expandTheme ? "chevron.down" : "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(.appTextSecondary)
+                        }
+                    }
+
+                    if expandTheme {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 10) {
+                                ForEach(AppTheme.allCases) { theme in
+                                    let active = themeManager.current == theme
+                                    Button {
+                                        withAnimation(.easeInOut(duration: 0.25)) {
+                                            themeManager.current = theme
+                                        }
+                                        store.showToast("Тема: \(theme.title)")
+                                    } label: {
+                                        VStack(spacing: 6) {
+                                            ZStack {
+                                                Circle()
+                                                    .fill(
+                                                        LinearGradient(
+                                                            colors: [theme.accent, theme.gold],
+                                                            startPoint: .topLeading,
+                                                            endPoint: .bottomTrailing
+                                                        )
+                                                    )
+                                                    .frame(width: 38, height: 38)
+                                                if active {
+                                                    Image(systemName: "checkmark")
+                                                        .font(.system(size: 14, weight: .bold))
+                                                        .foregroundColor(.white)
+                                                }
+                                            }
+                                            Text(theme.title)
+                                                .font(.caption2.weight(active ? .bold : .regular))
+                                                .foregroundColor(active ? .appTextPrimary : .appTextSecondary)
+                                                .lineLimit(1)
+                                        }
+                                        .frame(width: 82)
+                                        .padding(.vertical, 8)
+                                        .padding(.horizontal, 4)
+                                        .background(
+                                            RoundedRectangle(cornerRadius: 14)
+                                                .fill(active ? theme.accentSoft : (isBurgundy ? Color(red: 46/255, green: 20/255, blue: 32/255) : theme.background))
+                                        )
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 14)
+                                                .stroke(active ? theme.accent : theme.cardBorder, lineWidth: active ? 1.5 : 1)
+                                        )
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
                         }
                     }
                 }
@@ -306,64 +418,71 @@ struct SettingsView: View {
                 .appCard()
                 .padding(.horizontal, 16)
 
-                // Sound reminder card
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Label("Звукове нагадування", systemImage: "bell.and.waves.left.and.right")
-                            .font(.subheadline.weight(.bold))
+                // СПОВІЩЕННЯ ТА ЗВУКИ
+                sectionHeader("СПОВІЩЕННЯ ТА ЗВУКИ")
+
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "bell")
+                            .font(.subheadline)
+                            .foregroundColor(.appAccentPink)
+                            .frame(width: 24)
+                        Text("Звукові нагадування")
+                            .font(.subheadline.weight(.medium))
                             .foregroundColor(.appTextPrimary)
                         Spacer()
                         Toggle("", isOn: $store.enableSound)
                             .labelsHidden()
-                            .tint(.appAccentPink)
+                            .tint(isBurgundy ? .appAccentGold : .appAccentPink)
                     }
 
-                    HStack {
-                        Text("Мелодія iOS")
-                            .font(.caption)
-                            .foregroundColor(.appTextSecondary)
-                        Spacer()
+                    Divider().overlay(Color.cardBorder).padding(.leading, 36)
+
+                    HStack(spacing: 12) {
+                        Image(systemName: "music.note")
+                            .font(.subheadline)
+                            .foregroundColor(.appAccentPink)
+                            .frame(width: 24)
                         Picker("Мелодія", selection: $store.selectedSoundId) {
                             ForEach(NaillyStore.iosSounds, id: \.id) { s in
-                                Text(s.name).tag(s.id)
+                                Text("Мелодія: \(s.name)").tag(s.id)
                             }
                         }
                         .pickerStyle(.menu)
-                        .tint(.appAccentPink)
+                        .tint(.appTextPrimary)
                         .onChange(of: store.selectedSoundId) { newId in
                             store.previewSound(newId)
                         }
+                        Spacer()
+                        Button("Тест") {
+                            store.testSound()
+                        }
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(.appTextPrimary)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.appBackground))
+                        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Color.cardBorder, lineWidth: 1))
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.appCardSurface))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.cardBorder, lineWidth: 1))
 
-                    HStack(spacing: 10) {
+                    Divider().overlay(Color.cardBorder).padding(.leading, 36)
+
+                    HStack(spacing: 12) {
+                        Image(systemName: "clock")
+                            .font(.subheadline)
+                            .foregroundColor(.appAccentPink)
+                            .frame(width: 24)
+                        Text("Нагадувати за")
+                            .font(.subheadline)
+                            .foregroundColor(.appTextSecondary)
+                        Spacer()
                         Picker("Нагадувати за", selection: $store.reminderMinutes) {
                             ForEach([15, 30, 60], id: \.self) { m in
                                 Text("\(m) хв").tag(m)
                             }
                         }
                         .pickerStyle(.menu)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Color.appCardSurface))
-                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.cardBorder, lineWidth: 1))
-
-                        Spacer()
-
-                        Button {
-                            store.testSound()
-                        } label: {
-                            Label("Тест сповіщення", systemImage: "bell.badge")
-                                .font(.caption.weight(.semibold))
-                                .foregroundColor(.appAccentGoldText)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 10)
-                                .background(Capsule().fill(Color.appCardSurface))
-                                .overlay(Capsule().stroke(Color.appAccentGold.opacity(0.65), lineWidth: 1))
-                        }
+                        .tint(.appAccentGoldText)
                     }
 
                     if notificationManager.authorizationStatus == .denied {
@@ -383,58 +502,78 @@ struct SettingsView: View {
                             .foregroundColor(.appAccentPink)
                         }
                         .padding(10)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Color.appCardSurface))
-                    } else {
-                        Text("Системні нагадування надходять зі стандартним звуком iOS. Переконайтеся, що на iPhone вимкнено беззвучний режим.")
-                            .font(.caption2)
-                            .foregroundColor(.appTextSecondary)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Color.appBackground))
                     }
                 }
                 .padding(14)
-                .appCard(isGold: true, cornerRadius: 20)
+                .appCard()
                 .padding(.horizontal, 16)
 
-                // Backup (optional)
-                VStack(alignment: .leading, spacing: 10) {
-                    Label("Резервна копія даних", systemImage: "shield.checkmark")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundColor(.appTextPrimary)
+                // БЕЗПЕКА ТА ДАНІ
+                sectionHeader("БЕЗПЕКА ТА ДАНІ")
 
-                    Text("Усі дані автоматично зберігаються в пам'яті телефону. Копія JSON потрібна лише для перенесення на інший телефон.")
-                        .font(.caption)
-                        .foregroundColor(.appTextSecondary)
-
-                    HStack(spacing: 10) {
-                        Button("Скачати копію") {
-                            exportBackup()
+                VStack(spacing: 0) {
+                    Button {
+                        exportBackup()
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "checkmark.shield")
+                                .font(.subheadline)
+                                .foregroundColor(.appAccentPink)
+                                .frame(width: 24)
+                            Text("Резервна копія (Експорт JSON)")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundColor(.appTextPrimary)
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(.appTextSecondary)
                         }
-                        .font(.caption.weight(.semibold))
-                        .foregroundColor(.appTextPrimary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        .background(Capsule().fill(Color.appCardSurface))
-                        .overlay(Capsule().stroke(Color.cardBorder, lineWidth: 1))
-
-                        Button("Відновити JSON") {
-                            showFileImporter = true
-                        }
-                        .font(.caption.weight(.semibold))
-                        .foregroundColor(.appTextPrimary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        .background(Capsule().fill(Color.appCardSurface))
-                        .overlay(Capsule().stroke(Color.cardBorder, lineWidth: 1))
+                        .padding(14)
                     }
 
-                    Button("Скинути до демо-даних", role: .destructive) {
+                    Divider().overlay(Color.cardBorder).padding(.leading, 50)
+
+                    Button {
+                        showFileImporter = true
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "arrow.down.doc")
+                                .font(.subheadline)
+                                .foregroundColor(.appAccentPink)
+                                .frame(width: 24)
+                            Text("Відновити з JSON")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundColor(.appTextPrimary)
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(.appTextSecondary)
+                        }
+                        .padding(14)
+                    }
+
+                    Divider().overlay(Color.cardBorder).padding(.leading, 50)
+
+                    Button(role: .destructive) {
                         showResetConfirm = true
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "trash")
+                                .font(.subheadline)
+                                .foregroundColor(isBurgundy ? Color(red: 255/255, green: 105/255, blue: 105/255) : .red)
+                                .frame(width: 24)
+                            Text("Скинути до демо-даних")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundColor(isBurgundy ? Color(red: 255/255, green: 105/255, blue: 105/255) : .red)
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(.appTextSecondary)
+                        }
+                        .padding(14)
                     }
-                    .font(.caption.weight(.semibold))
-                    .foregroundColor(.red)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 4)
                 }
-                .padding(14)
                 .appCard()
                 .padding(.horizontal, 16)
 
